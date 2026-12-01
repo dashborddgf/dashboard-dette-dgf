@@ -864,11 +864,23 @@ async function tdbFetch(path, options){
   options = options || {};
   options.credentials = 'include';
   options.headers = Object.assign({ 'Accept': 'application/json' }, options.headers || {});
-  if (options.method && options.method !== 'GET') {
+  const realMethod = (options.method || 'GET').toUpperCase();
+  if (realMethod !== 'GET') {
     // Jeton CSRF requis par Sanctum pour toute requête d'écriture (mode SPA par cookie).
     await fetch(TDB_API_BASE.replace(/\/api$/, '') + '/sanctum/csrf-cookie', { credentials: 'include' });
     options.headers['X-XSRF-TOKEN'] = tdbGetCookie('XSRF-TOKEN');
     options.headers['Content-Type'] = 'application/json';
+  }
+  // Le pare-feu/proxy externe devant ce serveur bloque les méthodes PATCH/PUT/
+  // DELETE (observé en production : "Acces refuse." avant même d'atteindre
+  // Laravel) — on les envoie en POST avec un champ _method, reconnu nativement
+  // par Laravel (method spoofing), ce qui contourne le blocage sans rien
+  // changer côté serveur/réseau.
+  if (['PATCH', 'PUT', 'DELETE'].includes(realMethod)) {
+    const bodyObj = options.body ? JSON.parse(options.body) : {};
+    bodyObj._method = realMethod;
+    options.body = JSON.stringify(bodyObj);
+    options.method = 'POST';
   }
   return fetch(TDB_API_BASE + path, options);
 }

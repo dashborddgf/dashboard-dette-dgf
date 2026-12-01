@@ -775,6 +775,32 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
     <div class="login-foot">Accès réservé au personnel autorisé de la DGF</div>
   </form>
 </div>
+
+<!-- ═══════ CHANGEMENT DE MOT DE PASSE OBLIGATOIRE (première connexion) ═══════
+     Affiché à la place de l'écran de connexion quand l'API indique
+     mustChangePassword:true (compte créé/réinitialisé par un admin).
+     Pas de bouton pour fermer/ignorer : bloque l'accès tant que le mot de
+     passe n'a pas été changé. -->
+<div id="forcePasswordGate" class="login-gate" style="display:none">
+  <form class="login-card" id="forcePasswordForm" autocomplete="off" style="max-width:480px">
+    <div class="login-logo">DGF</div>
+    <div class="login-title">Choisissez votre mot de passe</div>
+    <div class="login-sub">Première connexion : définissez un nouveau mot de passe avant de continuer.</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">
+      <div style="flex:1;min-width:160px;text-align:left">
+        <label class="login-label" for="fpNewPassword">Nouveau mot de passe</label>
+        <input type="password" id="fpNewPassword" class="login-input" autocomplete="new-password" minlength="10" required>
+      </div>
+      <div style="flex:1;min-width:160px;text-align:left">
+        <label class="login-label" for="fpConfirmPassword">Confirmer le mot de passe</label>
+        <input type="password" id="fpConfirmPassword" class="login-input" autocomplete="new-password" minlength="10" required>
+      </div>
+    </div>
+    <div class="login-error" id="forcePasswordError" hidden></div>
+    <button type="submit" class="login-btn">Valider le nouveau mot de passe</button>
+    <div class="login-foot">Minimum 10 caractères</div>
+  </form>
+</div>
 <script>
 /* ─── Authentification via l'API backend (Laravel Sanctum, cookie de session) ───
    Remplace l'ancien code d'accès unique (hash SHA-256 codé en dur, visible par
@@ -811,12 +837,28 @@ async function tdbFetch(path, options){
     document.body.classList.remove('dgf-locked');
     const gate = document.getElementById('loginGate');
     if (gate) gate.remove();
+    const fpGate = document.getElementById('forcePasswordGate');
+    if (fpGate) fpGate.remove();
     // Au premier chargement, ces appels ont pu échouer (401) avant que la session
     // ne soit confirmée ci-dessus — on les relance pour charger les vraies données
     // dès que l'utilisateur est authentifié (sans attendre un rechargement de page).
     if (typeof loadRemoteData === 'function') loadRemoteData();
     if (typeof loadBSData === 'function') loadBSData();
     if (typeof loadObservations === 'function') loadObservations();
+  }
+
+  function showForcePasswordGate(user){
+    TDB_USER = user;
+    const loginGate = document.getElementById('loginGate');
+    if (loginGate) loginGate.style.display = 'none';
+    document.getElementById('forcePasswordGate').style.display = 'flex';
+  }
+
+  // Après connexion (ou restauration de session) : soit on entre directement,
+  // soit on impose d'abord un changement de mot de passe.
+  function afterAuth(user){
+    if (user && user.mustChangePassword) showForcePasswordGate(user);
+    else unlock(user);
   }
 
   window.dgfLogout = async function(){
@@ -826,7 +868,7 @@ async function tdbFetch(path, options){
 
   // Session déjà active (cookie encore valide) : pas besoin de ressaisir les identifiants.
   tdbFetch('/me').then(r => r.ok ? r.json() : null).then(data => {
-    if (data && data.user) unlock(data.user);
+    if (data && data.user) afterAuth(data.user);
   }).catch(() => { /* API indisponible : la barrière reste affichée */ });
 
   const form = document.getElementById('loginForm');
@@ -838,13 +880,51 @@ async function tdbFetch(path, options){
       const res = await tdbFetch('/login', { method: 'POST', body: JSON.stringify({ email, password }) });
       if (res.ok) {
         const data = await res.json();
-        unlock(data.user);
+        afterAuth(data.user);
         return;
       }
     } catch (e) { /* tombe dans le cas erreur ci-dessous */ }
     document.getElementById('loginError').hidden = false;
     document.getElementById('loginPass').value = '';
     document.getElementById('loginPass').focus();
+  });
+
+  const fpForm = document.getElementById('forcePasswordForm');
+  if (fpForm) fpForm.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const errorEl = document.getElementById('forcePasswordError');
+    errorEl.hidden = true;
+    const pw = document.getElementById('fpNewPassword').value;
+    const confirm = document.getElementById('fpConfirmPassword').value;
+    if (pw.length < 10) {
+      errorEl.textContent = 'Le mot de passe doit faire au moins 10 caractères.';
+      errorEl.hidden = false;
+      return;
+    }
+    if (pw !== confirm) {
+      errorEl.textContent = 'Les deux mots de passe ne correspondent pas.';
+      errorEl.hidden = false;
+      document.getElementById('fpConfirmPassword').value = '';
+      document.getElementById('fpConfirmPassword').focus();
+      return;
+    }
+    try {
+      const res = await tdbFetch('/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ password: pw, password_confirmation: confirm })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        unlock(data.user);
+        return;
+      }
+      const body = await res.json().catch(() => ({}));
+      errorEl.textContent = (body && body.message) || "Impossible d'enregistrer ce mot de passe — réessayez.";
+      errorEl.hidden = false;
+    } catch (e) {
+      errorEl.textContent = 'Erreur réseau — réessayez.';
+      errorEl.hidden = false;
+    }
   });
 })();
 </script>

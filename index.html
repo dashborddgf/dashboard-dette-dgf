@@ -845,7 +845,7 @@ async function tdbFetch(path, options){
     const roleEl = document.getElementById('sidebarUserRole');
     const avatarEl = document.getElementById('sidebarUserAvatar');
     if (nameEl) nameEl.textContent = user.name;
-    if (roleEl) roleEl.textContent = ({ admin: 'Admin', editeur: 'Éditeur', lecteur: 'Lecteur' })[user.role] || user.role;
+    if (roleEl) roleEl.textContent = ({ admin: 'Admin', observateur: 'Observateur', lecteur: 'Lecteur' })[user.role] || user.role;
     if (avatarEl) avatarEl.textContent = (user.name || 'DGF').split(' ').map(p => p[0]).join('').slice(0, 3).toUpperCase();
     // Section "Système" (Import MAD/BS, Historiques, Utilisateurs) : admin uniquement.
     // Éditeur et lecteur ne voient jamais cette section du tout.
@@ -1527,7 +1527,7 @@ async function tdbFetch(path, options){
     <label class="login-label" for="userModalRole" style="display:block;margin:-4px 0 6px">Rôle</label>
     <select id="userModalRole" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:12px;margin-bottom:12px">
       <option value="lecteur">Lecteur — consultation seule</option>
-      <option value="editeur">Éditeur — + observations</option>
+      <option value="observateur">Observateur — + observations</option>
       <option value="admin">Admin — + gestion des comptes</option>
     </select>
     <div id="userModalPasswordWrap">
@@ -4031,7 +4031,7 @@ async function saveObservation() {
 let USERS_LIST = [];
 let _userModalEditId = null; // null = création ; sinon id de l'utilisateur en cours de modification
 
-const ROLE_LABELS = { admin: 'Admin', editeur: 'Éditeur', lecteur: 'Lecteur' };
+const ROLE_LABELS = { admin: 'Admin', observateur: 'Observateur', lecteur: 'Lecteur' };
 
 async function loadUsers() {
   try {

@@ -315,7 +315,7 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 .filter-summary-label{font-size:10px;color:var(--orange);font-weight:700;margin-right:4px}
 
 /* ── CONTENT ── */
-.content{padding:16px 20px;flex:1;display:flex;flex-direction:column}
+.content{padding:16px 20px;flex:1}
 .screen{display:none}
 .screen.active{display:block}
 
@@ -521,16 +521,14 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 .enc-wrap .enc-box-tag{font-size:12px;padding:4px 10px}
 
 /* PORTEFEUILLE DE LA DETTE — répartition par type de créanciers.
-   Cet écran ne contient qu'une seule carte : elle s'étire pour occuper tout
-   l'espace vertical disponible plutôt que de laisser un grand vide sous un
-   contenu "collé" en haut (les barres se répartissent alors sur la hauteur). */
-#screen-portefeuille-dette.active{display:flex;flex-direction:column;flex:1}
+   Mise en forme compacte, cohérente avec les autres écrans (pas d'étirement
+   artificiel des lignes : seul l'espace réellement nécessaire au contenu
+   est utilisé, comme pour les autres cartes du tableau de bord). */
 .cred-header{background:var(--green);color:#fff;font-size:14px;font-weight:800;padding:11px 16px;border-radius:8px 8px 0 0}
-.cred-cols{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;background:var(--white);flex:1}
-.cred-col{padding:18px 20px;display:flex;flex-direction:column}
+.cred-cols{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;background:var(--white)}
+.cred-col{padding:18px 20px}
 .cred-col:first-child{border-right:1px solid var(--border)}
 .cred-col-title{text-align:center;color:var(--green);font-weight:800;font-size:13px;margin-bottom:16px}
-.cred-col-title + div{flex:1;display:flex;flex-direction:column;justify-content:space-around}
 .cred-row{display:grid;grid-template-columns:minmax(90px,auto) 1fr 44px;align-items:center;gap:10px;margin-bottom:12px}
 .cred-label{font-size:11px;color:var(--dark);text-align:right}
 .cred-track{background:#EDE7D8;border-radius:3px;height:14px;overflow:hidden}

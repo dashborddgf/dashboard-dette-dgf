@@ -781,8 +781,10 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
    quiconque consulte la source) par de vrais comptes individuels avec rôles
    (admin/éditeur/lecteur). Voir tdb-dette-backend (dépôt séparé) pour l'API.
    TDB_API_BASE doit pointer vers le domaine qui sert à la fois ce frontend et
-   l'API (même origine), pour que le cookie de session fonctionne sans CORS. */
-const TDB_API_BASE = '/api';
+   l'API (même origine), pour que le cookie de session fonctionne sans CORS.
+   Le dashboard est servi sous /tdb-strategie/ et l'API sous /tdb-api/ — même
+   origine (test.e-dgf.gouv.ci), chemins absolus différents. */
+const TDB_API_BASE = '/tdb-api/api';
 let TDB_USER = null; // {id, name, email, role} une fois connecté
 
 function tdbGetCookie(name){

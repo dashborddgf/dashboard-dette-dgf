@@ -4121,6 +4121,12 @@ function openUserModal(id) {
   // Le mot de passe initial ne se saisit qu'à la création ; une réinitialisation
   // ultérieure se fait par le changement de mot de passe de l'utilisateur lui-même.
   document.getElementById('userModalPasswordWrap').style.display = user ? 'none' : '';
+  // On ne peut pas changer son propre rôle ni se désactiver soi-même (on se
+  // couperait l'accès à cet écran sans qu'aucun autre admin ne soit prévenu) —
+  // le serveur refuse aussi cette combinaison, ceci n'est qu'un garde-fou côté UI.
+  const isSelf = user && TDB_USER && user.id === TDB_USER.id;
+  document.getElementById('userModalRole').disabled = !!isSelf;
+  document.getElementById('userModalActive').disabled = !!isSelf;
   document.getElementById('userModalError').hidden = true;
   document.getElementById('userModalOverlay').classList.add('open');
 }
@@ -4149,7 +4155,11 @@ async function submitUserModal() {
     return;
   }
 
-  const payload = { name, email, role, is_active: isActive };
+  const payload = { name, email };
+  const editingSelf = _userModalEditId && TDB_USER && _userModalEditId === TDB_USER.id;
+  // Le serveur refuse toute modification de role/is_active sur son propre
+  // compte (voir openUserModal) : ne les envoyer que pour un autre utilisateur.
+  if (!editingSelf) { payload.role = role; payload.is_active = isActive; }
   if (!_userModalEditId) payload.password = password;
 
   try {

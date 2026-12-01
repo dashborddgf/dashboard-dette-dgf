@@ -766,54 +766,85 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
     <div class="login-logo">DGF</div>
     <div class="login-title">Tableau de Bord de la Dette</div>
     <div class="login-sub">Direction Générale des Financements · Côte d'Ivoire</div>
-    <label class="login-label" for="loginPass">Code d'accès</label>
-    <input type="password" id="loginPass" class="login-input" placeholder="Code d'accès" autocomplete="current-password">
-    <div class="login-error" id="loginError" hidden>Code incorrect — réessayez.</div>
+    <label class="login-label" for="loginEmail">Adresse e-mail</label>
+    <input type="email" id="loginEmail" class="login-input" placeholder="prenom.nom@dgf.ci" autocomplete="username" required>
+    <label class="login-label" for="loginPass">Mot de passe</label>
+    <input type="password" id="loginPass" class="login-input" placeholder="Mot de passe" autocomplete="current-password" required>
+    <div class="login-error" id="loginError" hidden>Identifiants incorrects — réessayez.</div>
     <button type="submit" class="login-btn">Accéder au tableau de bord</button>
     <div class="login-foot">Accès réservé au personnel autorisé de la DGF</div>
   </form>
 </div>
 <script>
-(function(){
-  // Empreinte SHA-256 du code d'accès (jamais le code en clair dans ce fichier).
-  // Valeur par défaut : "DGF2026" — À CHANGER avant mise en production.
-  // Pour changer le code : ouvrir la console du navigateur (F12) sur cette
-  // page et exécuter :
-  //   crypto.subtle.digest('SHA-256', new TextEncoder().encode('NouveauCode')).then(b=>console.log(Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')))
-  // puis remplacer la valeur ci-dessous par le résultat affiché.
-  const DGF_ACCESS_HASH = '7fb3724608e8769c47a22b8e84805d445ad01994329562fc8a64e1730019188d';
-  const STORAGE_KEY = 'dgf_dashboard_unlocked_v1';
+/* ─── Authentification via l'API backend (Laravel Sanctum, cookie de session) ───
+   Remplace l'ancien code d'accès unique (hash SHA-256 codé en dur, visible par
+   quiconque consulte la source) par de vrais comptes individuels avec rôles
+   (admin/éditeur/lecteur). Voir tdb-dette-backend (dépôt séparé) pour l'API.
+   TDB_API_BASE doit pointer vers le domaine qui sert à la fois ce frontend et
+   l'API (même origine), pour que le cookie de session fonctionne sans CORS.
+   Le dashboard est servi sous /tdb-strategie/ et l'API sous /tdb-api/ — même
+   origine (test.e-dgf.gouv.ci), chemins absolus différents. */
+const TDB_API_BASE = '/tdb-api/api';
+let TDB_USER = null; // {id, name, email, role} une fois connecté
 
-  async function sha256(text){
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+function tdbGetCookie(name){
+  const m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function tdbFetch(path, options){
+  options = options || {};
+  options.credentials = 'include';
+  options.headers = Object.assign({ 'Accept': 'application/json' }, options.headers || {});
+  if (options.method && options.method !== 'GET') {
+    // Jeton CSRF requis par Sanctum pour toute requête d'écriture (mode SPA par cookie).
+    await fetch(TDB_API_BASE.replace(/\/api$/, '') + '/sanctum/csrf-cookie', { credentials: 'include' });
+    options.headers['X-XSRF-TOKEN'] = tdbGetCookie('XSRF-TOKEN');
+    options.headers['Content-Type'] = 'application/json';
   }
-  function unlock(){
+  return fetch(TDB_API_BASE + path, options);
+}
+
+(function(){
+  function unlock(user){
+    TDB_USER = user;
     document.body.classList.remove('dgf-locked');
     const gate = document.getElementById('loginGate');
     if (gate) gate.remove();
+    // Au premier chargement, ces appels ont pu échouer (401) avant que la session
+    // ne soit confirmée ci-dessus — on les relance pour charger les vraies données
+    // dès que l'utilisateur est authentifié (sans attendre un rechargement de page).
+    if (typeof loadRemoteData === 'function') loadRemoteData();
+    if (typeof loadBSData === 'function') loadBSData();
+    if (typeof loadObservations === 'function') loadObservations();
   }
-  window.dgfLogout = function(){
-    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+
+  window.dgfLogout = async function(){
+    try { await tdbFetch('/logout', { method: 'POST' }); } catch (e) {}
     location.reload();
   };
-  try {
-    if (localStorage.getItem(STORAGE_KEY) === DGF_ACCESS_HASH) unlock();
-  } catch (e) { /* localStorage indisponible : la barrière reste affichée */ }
+
+  // Session déjà active (cookie encore valide) : pas besoin de ressaisir les identifiants.
+  tdbFetch('/me').then(r => r.ok ? r.json() : null).then(data => {
+    if (data && data.user) unlock(data.user);
+  }).catch(() => { /* API indisponible : la barrière reste affichée */ });
 
   const form = document.getElementById('loginForm');
   if (form) form.addEventListener('submit', async function(e){
     e.preventDefault();
-    const val = document.getElementById('loginPass').value;
-    const hash = await sha256(val);
-    if (hash === DGF_ACCESS_HASH) {
-      try { localStorage.setItem(STORAGE_KEY, hash); } catch (e) {}
-      unlock();
-    } else {
-      document.getElementById('loginError').hidden = false;
-      document.getElementById('loginPass').value = '';
-      document.getElementById('loginPass').focus();
-    }
+    const email = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPass').value;
+    try {
+      const res = await tdbFetch('/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+      if (res.ok) {
+        const data = await res.json();
+        unlock(data.user);
+        return;
+      }
+    } catch (e) { /* tombe dans le cas erreur ci-dessous */ }
+    document.getElementById('loginError').hidden = false;
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginPass').focus();
   });
 })();
 </script>
@@ -1357,7 +1388,8 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
       <button type="button" onclick="closeObservationModal()" title="Fermer">✕</button>
     </div>
     <textarea id="obsModalText" placeholder="Écrivez votre observation sur ce graphique / tableau…"></textarea>
-    <input type="text" id="obsModalAuthor" placeholder="Votre nom (optionnel)">
+    <!-- Auteur = compte connecté (API), affiché à titre indicatif seulement, non modifiable. -->
+    <div id="obsModalAuthor" style="font-size:11.5px;color:var(--doux,#6b7280);margin:2px 0 8px"></div>
     <div class="modal-actions">
       <button type="button" class="btn-cancel" onclick="closeObservationModal()">Annuler</button>
       <button type="button" class="btn-save" onclick="saveObservation()">Enregistrer</button>
@@ -2655,7 +2687,7 @@ function hideLoading() {
 /* Récupère un JSON en pilotant la barre de progression sur la taille réellement
    téléchargée (Content-Length) ; à défaut, simule une progression fluide. */
 async function fetchJsonWithProgress(url, onProgress) {
-  const resp = await fetch(url, { cache: 'no-store' });
+  const resp = await fetch(url, { cache: 'no-store', credentials: 'include' });
   if (!resp.ok) throw new Error('HTTP ' + resp.status);
   const total = Number(resp.headers.get('Content-Length')) || 0;
   if (!resp.body || !total) {
@@ -2684,17 +2716,16 @@ async function fetchJsonWithProgress(url, onProgress) {
 async function loadRemoteData() {
   showLoading('Chargement du MAD Actif…');
   try {
-    // Anti-cache : force le navigateur ET le CDN GitHub Pages à servir la version fraîche
-    const j = await fetchJsonWithProgress('data.json?v=' + Date.now(), setLoadingProgress);
+    const j = await fetchJsonWithProgress(TDB_API_BASE + '/mad/current', setLoadingProgress);
     const meta = applyDataJson(j);
 
     // MAJ des libellés d'en-tête (badge période, titre onglet, pied de page)
     updateMadLabels();
     refreshAll();
     updateTopbarBadges();
-    console.info('✅ data.json chargé — MAD :', madCoreLabel(), meta.dateMAJ ? '(généré le ' + meta.dateMAJ + ')' : '');
+    console.info('✅ MAD Actif chargé depuis l\'API :', madCoreLabel(), meta.dateMAJ ? '(généré le ' + meta.dateMAJ + ')' : '');
   } catch (e) {
-    console.warn('⚠ data.json introuvable ou invalide — utilisation des données intégrées.', e);
+    console.warn('⚠ API /mad/current indisponible — utilisation des données intégrées.', e);
   } finally {
     hideLoading();
   }
@@ -2721,14 +2752,14 @@ function snapshotActiveMAD() {
 
 async function loadHistoryIndex() {
   try {
-    const resp = await fetch('history/index.json?v=' + Date.now(), { cache: 'no-store' });
+    const resp = await tdbFetch('/mad/history');
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const list = await resp.json();
     if (Array.isArray(list) && list.length) {
-      HIST.list = list; // attendu trié du plus ancien au plus récent, ex: [{id,madName,periode,file}, ...]
+      HIST.list = list; // trié du plus ancien au plus récent : [{id,madName,periode,situationAu}, ...]
     }
   } catch (e) {
-    console.info('ℹ Aucun MAD historique disponible (history/index.json absent ou invalide).');
+    console.info('ℹ Aucun MAD historique disponible (API /mad/history indisponible).');
   }
   populateMadHistSelects();
 }
@@ -3321,11 +3352,11 @@ const BS_HIST = { list: [], idx: -1 }; // idx = -1 → on affiche le BS Actif
 
 async function loadBSData() {
   try {
-    const resp = await fetch('bs_data.json?v=' + Date.now(), { cache: 'no-store' });
+    const resp = await tdbFetch('/bs/current');
     BS_DATA = resp.ok ? await resp.json() : BS_DATA_FALLBACK;
   } catch (e) {
     BS_DATA = BS_DATA_FALLBACK;
-    console.info('ℹ bs_data.json introuvable — utilisation des données Template BS intégrées.');
+    console.info('ℹ API /bs/current indisponible — utilisation des données Template BS intégrées.');
   }
   if (BS_HIST.idx === -1) BS_VIEW = BS_DATA; // ne pas écraser une archive en cours de consultation
   renderBSTable();
@@ -3408,7 +3439,7 @@ function refreshRatiosBoxes() {
    gardent leur propre sélection de périodes indépendante. */
 async function loadBSHistoryIndex() {
   try {
-    const resp = await fetch('bs_history/index.json?v=' + Date.now(), { cache: 'no-store' });
+    const resp = await tdbFetch('/bs/history');
     if (resp.ok) BS_HIST.list = await resp.json();
   } catch (e) {
     BS_HIST.list = [];
@@ -3441,7 +3472,7 @@ async function loadHistoricalBS(idx) {
   const entry = BS_HIST.list[idx];
   if (!entry) return;
   try {
-    const resp = await fetch(entry.file + '?v=' + Date.now(), { cache: 'no-store' });
+    const resp = await tdbFetch('/bs/history/' + encodeURIComponent(entry.id));
     if (!resp.ok) throw new Error('fetch échoué');
     BS_VIEW = await resp.json();
     BS_HIST.idx = idx;
@@ -3472,7 +3503,7 @@ async function loadHistoricalMAD(idx) {
   const entry = HIST.list[idx];
   if (!entry) return;
   try {
-    const resp = await fetch(entry.file + '?v=' + Date.now(), { cache: 'no-store' });
+    const resp = await tdbFetch('/mad/history/' + encodeURIComponent(entry.id));
     if (!resp.ok) throw new Error('fetch échoué');
     const payload = await resp.json();
     MAD_VIEW = {
@@ -3700,10 +3731,6 @@ function escHtmlBS(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<'
    mis à jour par un flow Power Automate (requête HTTP → issue GitHub →
    workflow "maj-observations-via-issue.yml", même principe que data.json).
 ════════════════════════════════════════════════════════════════ */
-// URL du flow Power Automate (déclencheur "Quand une requête HTTP est reçue")
-// à renseigner une fois ce flow créé — voir instructions fournies séparément.
-const OBSERVATIONS_ENDPOINT_URL = 'https://default9ddae6a36cb440e3a4cd305e2fe8c3.2a.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/01/workflows/c41126e4da9a4cbba6b5fd962f96f5d2/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Vhvqg4s7AJTDg8GojTOyWNZPcfHym7NGKwPGQ5FnwPg';
-
 let OBSERVATIONS = {};
 let _obsCurrentSlug = null;
 let _obsCurrentPage = '';
@@ -3726,20 +3753,22 @@ function applyPendingObservations() {
   Object.keys(pending).forEach(slug => { OBSERVATIONS[slug] = pending[slug]; });
 }
 async function syncPendingObservations() {
-  if (!OBSERVATIONS_ENDPOINT_URL) return;
   const pending = getPendingObservations();
   const slugs = Object.keys(pending);
   if (!slugs.length) return;
   for (const slug of slugs) {
     try {
-      await fetch(OBSERVATIONS_ENDPOINT_URL, {
+      const obs = pending[slug];
+      const res = await tdbFetch('/observations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, ...pending[slug] })
+        body: JSON.stringify({ slug, page: obs.page, text: obs.text })
       });
-      delete pending[slug];
+      if (res.ok) delete pending[slug];
+      // Un refus (403 = rôle lecteur, 401 = session expirée) n'est pas une erreur réseau
+      // transitoire : inutile de le garder en file pour un retry automatique.
+      else if (res.status === 403 || res.status === 401) delete pending[slug];
     } catch (e) {
-      // Toujours hors connexion (ou flux indisponible) — on réessaiera au prochain retour réseau.
+      // Toujours hors connexion (ou API indisponible) — on réessaiera au prochain retour réseau.
     }
   }
   setPendingObservations(pending);
@@ -3752,10 +3781,10 @@ function slugify(s) {
 
 async function loadObservations() {
   try {
-    const resp = await fetch('observations.json?v=' + Date.now(), { cache: 'no-store' });
+    const resp = await tdbFetch('/observations');
     if (resp.ok) OBSERVATIONS = await resp.json();
   } catch (e) {
-    console.info('ℹ Aucune observation disponible (observations.json absent ou invalide).');
+    console.info('ℹ Aucune observation disponible (API /observations indisponible).');
   }
   // Réapplique par-dessus les observations saisies hors connexion et pas
   // encore synchronisées, pour qu'elles restent visibles entre-temps.
@@ -3787,7 +3816,15 @@ function openObservationModal(slug, title, pageName) {
   const obs = OBSERVATIONS[slug];
   document.getElementById('obsModalTitle').textContent = 'Observation — ' + title;
   document.getElementById('obsModalText').value = (obs && obs.text) || '';
-  document.getElementById('obsModalAuthor').value = (obs && obs.author) || '';
+  // Auteur = compte connecté, affiché à titre indicatif (le serveur fait foi) ;
+  // la précédente observation peut avoir un autre auteur, affiché pour info.
+  const previousAuthor = obs && obs.author ? 'Dernier auteur : ' + obs.author + ' · ' : '';
+  document.getElementById('obsModalAuthor').textContent = previousAuthor + 'Vous : ' + (TDB_USER ? TDB_USER.name : '—');
+  // Rôle lecteur : consultation seule, pas d'écriture (cohérent avec l'API qui refuserait de toute façon).
+  const readOnly = !TDB_USER || TDB_USER.role === 'lecteur';
+  document.getElementById('obsModalText').readOnly = readOnly;
+  const saveBtn = document.querySelector('#obsModalOverlay .btn-save');
+  if (saveBtn) saveBtn.style.display = readOnly ? 'none' : '';
   document.getElementById('obsModalOverlay').classList.add('open');
 }
 
@@ -3802,8 +3839,10 @@ async function saveObservation() {
   if (!slug) return;
   const page = _obsCurrentPage;
   const text = document.getElementById('obsModalText').value.trim();
-  const author = document.getElementById('obsModalAuthor').value.trim();
   const date = new Date().toISOString();
+  // Auteur = compte connecté (le serveur le stampe de toute façon à l'enregistrement) ;
+  // valeur locale affichée en attendant la confirmation serveur.
+  const author = TDB_USER ? TDB_USER.name : '';
   const obs = { text, author, date, page };
 
   OBSERVATIONS[slug] = obs;
@@ -3817,19 +3856,18 @@ async function saveObservation() {
   pending[slug] = obs;
   setPendingObservations(pending);
 
-  if (!OBSERVATIONS_ENDPOINT_URL) {
-    console.warn('⚠ OBSERVATIONS_ENDPOINT_URL non configuré — observation gardée localement seulement pour cette session.');
-    return;
-  }
   try {
-    await fetch(OBSERVATIONS_ENDPOINT_URL, {
+    const res = await tdbFetch('/observations', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slug, ...obs })
+      body: JSON.stringify({ slug, page, text })
     });
-    const p = getPendingObservations();
-    delete p[slug];
-    setPendingObservations(p);
+    if (res.ok) {
+      const p = getPendingObservations();
+      delete p[slug];
+      setPendingObservations(p);
+    } else if (res.status === 403) {
+      console.warn("⚠ Votre rôle ne permet pas d'enregistrer d'observation.");
+    }
   } catch (e) {
     console.warn("⚠ Échec de l'enregistrement distant de l'observation — sera retenté automatiquement dès que la connexion revient.", e);
   }

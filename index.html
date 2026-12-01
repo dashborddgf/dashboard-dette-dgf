@@ -1734,6 +1734,11 @@ function toggleNavGroup(id, el) {
 }
 
 function showScreen(id, el) {
+  // Garde-fou : même si l'écran était celui affiché avant une perte du rôle admin
+  // (ex: restauration de dgf_last_screen au rechargement), on ne le montre jamais
+  // à un compte qui n'est plus admin — l'API refuserait de toute façon chaque
+  // action, mais sans ce garde l'écran restait visible avec ses boutons.
+  if (id === 'admin-users' && (!TDB_USER || TDB_USER.role !== 'admin')) { id = 'vue-exec'; el = null; }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('screen-' + id).classList.add('active');

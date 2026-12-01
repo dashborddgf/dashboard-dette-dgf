@@ -772,7 +772,49 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
     <input type="password" id="loginPass" class="login-input" placeholder="Mot de passe" autocomplete="current-password" required>
     <div class="login-error" id="loginError" hidden>Identifiants incorrects — réessayez.</div>
     <button type="submit" class="login-btn">Accéder au tableau de bord</button>
-    <div class="login-foot">Accès réservé au personnel autorisé de la DGF</div>
+    <div class="login-foot" style="cursor:pointer;text-decoration:underline" onclick="openForgotPasswordGate()">Mot de passe oublié ?</div>
+  </form>
+</div>
+
+<!-- ═══════ MOT DE PASSE OUBLIÉ (demande de réinitialisation) ═══════
+     Envoie l'e-mail au backend, qui dépose un lien de réinitialisation auprès
+     du flow Power Automate existant (même principe que les observations/
+     imports) — c'est ce flow qui envoie réellement l'e-mail et/ou le SMS. -->
+<div id="forgotPasswordGate" class="login-gate" style="display:none">
+  <form class="login-card" id="forgotPasswordForm" autocomplete="off">
+    <div class="login-logo">DGF</div>
+    <div class="login-title">Mot de passe oublié</div>
+    <div class="login-sub">Indiquez votre adresse e-mail : un lien de réinitialisation vous sera envoyé.</div>
+    <label class="login-label" for="fpgEmail">Adresse e-mail</label>
+    <input type="email" id="fpgEmail" class="login-input" placeholder="prenom.nom@dgf.ci" autocomplete="username" required>
+    <div class="login-error" id="forgotPasswordError" hidden></div>
+    <div class="login-sub" id="forgotPasswordSuccess" hidden style="color:var(--ok,#037B3D)"></div>
+    <button type="submit" class="login-btn" id="forgotPasswordSubmitBtn">Envoyer le lien</button>
+    <div class="login-foot" style="cursor:pointer;text-decoration:underline" onclick="closeForgotPasswordGate()">Retour à la connexion</div>
+  </form>
+</div>
+
+<!-- ═══════ RÉINITIALISATION DU MOT DE PASSE (depuis le lien reçu) ═══════
+     Affiché à la place de la connexion quand l'URL contient ?reset_token=...
+     &email=... (lien envoyé par e-mail/SMS via le flow Power Automate). -->
+<div id="resetPasswordGate" class="login-gate" style="display:none">
+  <form class="login-card" id="resetPasswordForm" autocomplete="off" style="max-width:480px">
+    <div class="login-logo">DGF</div>
+    <div class="login-title">Réinitialiser votre mot de passe</div>
+    <div class="login-sub">Choisissez un nouveau mot de passe pour votre compte.</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">
+      <div style="flex:1;min-width:160px;text-align:left">
+        <label class="login-label" for="rpNewPassword">Nouveau mot de passe</label>
+        <input type="password" id="rpNewPassword" class="login-input" autocomplete="new-password" minlength="10" required>
+      </div>
+      <div style="flex:1;min-width:160px;text-align:left">
+        <label class="login-label" for="rpConfirmPassword">Confirmer le mot de passe</label>
+        <input type="password" id="rpConfirmPassword" class="login-input" autocomplete="new-password" minlength="10" required>
+      </div>
+    </div>
+    <div class="login-error" id="resetPasswordError" hidden></div>
+    <button type="submit" class="login-btn">Valider le nouveau mot de passe</button>
+    <div class="login-foot">Minimum 10 caractères</div>
   </form>
 </div>
 
@@ -878,10 +920,32 @@ async function tdbFetch(path, options){
     location.reload();
   };
 
-  // Session déjà active (cookie encore valide) : pas besoin de ressaisir les identifiants.
-  tdbFetch('/me').then(r => r.ok ? r.json() : null).then(data => {
-    if (data && data.user) afterAuth(data.user);
-  }).catch(() => { /* API indisponible : la barrière reste affichée */ });
+  window.openForgotPasswordGate = function(){
+    document.getElementById('loginGate').style.display = 'none';
+    document.getElementById('forgotPasswordError').hidden = true;
+    document.getElementById('forgotPasswordSuccess').hidden = true;
+    document.getElementById('forgotPasswordSubmitBtn').disabled = false;
+    document.getElementById('forgotPasswordGate').style.display = 'flex';
+  };
+  window.closeForgotPasswordGate = function(){
+    document.getElementById('forgotPasswordGate').style.display = 'none';
+    document.getElementById('loginGate').style.display = 'flex';
+  };
+
+  // Lien reçu par e-mail/SMS (?reset_token=...&email=...) : priorité sur la
+  // connexion normale, pas de restauration de session dans ce cas.
+  const urlParams = new URLSearchParams(location.search);
+  const resetToken = urlParams.get('reset_token');
+  const resetEmail = urlParams.get('email');
+  if (resetToken && resetEmail) {
+    document.getElementById('loginGate').style.display = 'none';
+    document.getElementById('resetPasswordGate').style.display = 'flex';
+  } else {
+    // Session déjà active (cookie encore valide) : pas besoin de ressaisir les identifiants.
+    tdbFetch('/me').then(r => r.ok ? r.json() : null).then(data => {
+      if (data && data.user) afterAuth(data.user);
+    }).catch(() => { /* API indisponible : la barrière reste affichée */ });
+  }
 
   const form = document.getElementById('loginForm');
   if (form) form.addEventListener('submit', async function(e){
@@ -932,6 +996,73 @@ async function tdbFetch(path, options){
       }
       const body = await res.json().catch(() => ({}));
       errorEl.textContent = (body && body.message) || "Impossible d'enregistrer ce mot de passe — réessayez.";
+      errorEl.hidden = false;
+    } catch (e) {
+      errorEl.textContent = 'Erreur réseau — réessayez.';
+      errorEl.hidden = false;
+    }
+  });
+
+  const fpgForm = document.getElementById('forgotPasswordForm');
+  if (fpgForm) fpgForm.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const errorEl = document.getElementById('forgotPasswordError');
+    const successEl = document.getElementById('forgotPasswordSuccess');
+    const submitBtn = document.getElementById('forgotPasswordSubmitBtn');
+    errorEl.hidden = true;
+    const email = document.getElementById('fpgEmail').value;
+    try {
+      const res = await tdbFetch('/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        successEl.textContent = body.message || "Si un compte existe, un message a été envoyé.";
+        successEl.hidden = false;
+        submitBtn.disabled = true;
+        return;
+      }
+      errorEl.textContent = body.message || "Échec de l'envoi — réessayez.";
+      errorEl.hidden = false;
+    } catch (e) {
+      errorEl.textContent = 'Erreur réseau — réessayez.';
+      errorEl.hidden = false;
+    }
+  });
+
+  const rpForm = document.getElementById('resetPasswordForm');
+  if (rpForm) rpForm.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const errorEl = document.getElementById('resetPasswordError');
+    errorEl.hidden = true;
+    const pw = document.getElementById('rpNewPassword').value;
+    const confirm = document.getElementById('rpConfirmPassword').value;
+    if (pw.length < 10) {
+      errorEl.textContent = 'Le mot de passe doit faire au moins 10 caractères.';
+      errorEl.hidden = false;
+      return;
+    }
+    if (pw !== confirm) {
+      errorEl.textContent = 'Les deux mots de passe ne correspondent pas.';
+      errorEl.hidden = false;
+      return;
+    }
+    try {
+      const res = await tdbFetch('/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: resetEmail, token: resetToken, password: pw, password_confirmation: confirm })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        // Retire reset_token/email de l'URL pour éviter une resoumission accidentelle
+        // au rechargement, puis revient à l'écran de connexion normal.
+        history.replaceState(null, '', location.pathname);
+        document.getElementById('resetPasswordGate').style.display = 'none';
+        document.getElementById('loginGate').style.display = 'flex';
+        document.getElementById('loginError').hidden = true;
+        alert(body.message || 'Mot de passe mis à jour — vous pouvez vous connecter.');
+        return;
+      }
+      const firstError = body && body.errors ? Object.values(body.errors)[0][0] : null;
+      errorEl.textContent = firstError || body.message || 'Lien invalide ou expiré — refaites une demande.';
       errorEl.hidden = false;
     } catch (e) {
       errorEl.textContent = 'Erreur réseau — réessayez.';
@@ -1524,6 +1655,7 @@ async function tdbFetch(path, options){
     </div>
     <input type="text" id="userModalName" placeholder="Nom complet">
     <input type="email" id="userModalEmail" placeholder="prenom.nom@dgf.ci">
+    <input type="text" id="userModalPhone" placeholder="Téléphone mobile (optionnel, pour SMS)">
     <label class="login-label" for="userModalRole" style="display:block;margin:-4px 0 6px">Rôle</label>
     <select id="userModalRole" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:12px;margin-bottom:12px">
       <option value="lecteur">Lecteur — consultation seule</option>
@@ -4116,6 +4248,7 @@ function openUserModal(id) {
   document.getElementById('userModalTitle').textContent = user ? 'Modifier ' + user.name : 'Ajouter un utilisateur';
   document.getElementById('userModalName').value = user ? user.name : '';
   document.getElementById('userModalEmail').value = user ? user.email : '';
+  document.getElementById('userModalPhone').value = (user && user.phone_number) ? user.phone_number : '';
   document.getElementById('userModalRole').value = user ? user.role : 'lecteur';
   document.getElementById('userModalActive').checked = user ? !!user.is_active : true;
   // Le mot de passe initial ne se saisit qu'à la création ; une réinitialisation
@@ -4140,6 +4273,7 @@ async function submitUserModal() {
   errorEl.hidden = true;
   const name = document.getElementById('userModalName').value.trim();
   const email = document.getElementById('userModalEmail').value.trim();
+  const phone = document.getElementById('userModalPhone').value.trim();
   const role = document.getElementById('userModalRole').value;
   const isActive = document.getElementById('userModalActive').checked;
   const password = document.getElementById('userModalPassword').value;
@@ -4155,7 +4289,7 @@ async function submitUserModal() {
     return;
   }
 
-  const payload = { name, email };
+  const payload = { name, email, phone_number: phone || null };
   const editingSelf = _userModalEditId && TDB_USER && _userModalEditId === TDB_USER.id;
   // Le serveur refuse toute modification de role/is_active sur son propre
   // compte (voir openUserModal) : ne les envoyer que pour un autre utilisateur.

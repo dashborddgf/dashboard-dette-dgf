@@ -859,7 +859,7 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 /* ─── Authentification via l'API backend (Laravel Sanctum, cookie de session) ───
    Remplace l'ancien code d'accès unique (hash SHA-256 codé en dur, visible par
    quiconque consulte la source) par de vrais comptes individuels avec rôles
-   (admin/éditeur/lecteur). Voir tdb-dette-backend (dépôt séparé) pour l'API.
+   (admin/stratégie/observateur/lecteur). Voir tdb-dette-backend (dépôt séparé) pour l'API.
    TDB_API_BASE doit pointer vers le domaine qui sert à la fois ce frontend et
    l'API (même origine), pour que le cookie de session fonctionne sans CORS.
    Le dashboard est servi sous /tdb-strategie/ et l'API sous /tdb-api/ — même
@@ -911,12 +911,15 @@ async function tdbFetch(path, options){
     const roleEl = document.getElementById('sidebarUserRole');
     const avatarEl = document.getElementById('sidebarUserAvatar');
     if (nameEl) nameEl.textContent = user.name;
-    if (roleEl) roleEl.textContent = ({ admin: 'Admin', observateur: 'Observateur', lecteur: 'Lecteur' })[user.role] || user.role;
+    if (roleEl) roleEl.textContent = ({ admin: 'Admin', observateur: 'Observateur', lecteur: 'Lecteur', strategie: 'Stratégie' })[user.role] || user.role;
     if (avatarEl) avatarEl.textContent = (user.name || 'DGF').split(' ').map(p => p[0]).join('').slice(0, 3).toUpperCase();
-    // Section "Système" (Import MAD/BS, Historiques, Utilisateurs) : admin uniquement.
-    // Éditeur et lecteur ne voient jamais cette section du tout.
+    // Section "Système" (Import MAD/BS, Historiques, Utilisateurs) : admin et
+    // stratégie uniquement. Observateur et lecteur ne la voient jamais.
+    // Dans la section, "Utilisateurs" reste réservé à l'admin seul (ci-dessous).
     const systemeSection = document.getElementById('nav-section-systeme');
-    if (systemeSection) systemeSection.style.display = (user.role === 'admin') ? '' : 'none';
+    if (systemeSection) systemeSection.style.display = (user.role === 'admin' || user.role === 'strategie') ? '' : 'none';
+    const adminUsersNav = document.getElementById('nav-admin-users');
+    if (adminUsersNav) adminUsersNav.style.display = (user.role === 'admin') ? '' : 'none';
     // Au premier chargement, ces appels ont pu échouer (401) avant que la session
     // ne soit confirmée ci-dessus — on les relance pour charger les vraies données
     // dès que l'utilisateur est authentifié (sans attendre un rechargement de page).
@@ -1218,9 +1221,11 @@ async function tdbFetch(path, options){
     </div>
   </div>
 
-  <!-- Section "Système" entière réservée au rôle admin : masquée par défaut,
-       affichée dynamiquement par JS après connexion (voir unlock()). Éditeur
-       et lecteur ne voient jamais cette section. -->
+  <!-- Section "Système" réservée aux rôles admin et stratégie : masquée par
+       défaut, affichée dynamiquement par JS après connexion (voir unlock()).
+       Observateur et lecteur ne voient jamais cette section. Dans la section,
+       "Utilisateurs" (#nav-admin-users) reste en plus masqué pour stratégie
+       et n'est visible que pour admin. -->
   <div id="nav-section-systeme" style="display:none">
     <div class="nav-section" style="margin-top:6px">Système</div>
     <div class="nav-item" onclick="openMADFolder()" title="Ouvrir le dossier SharePoint MAD mensuel">
@@ -1686,6 +1691,7 @@ async function tdbFetch(path, options){
     <select id="userModalRole" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:12px;margin-bottom:12px">
       <option value="lecteur">Lecteur — consultation seule</option>
       <option value="observateur">Observateur — + observations</option>
+      <option value="strategie">Stratégie — + import/retrait de fichiers</option>
       <option value="admin">Admin — + gestion des comptes</option>
     </select>
     <div id="userModalPasswordWrap">
@@ -4077,7 +4083,7 @@ async function syncPendingObservations() {
         body: JSON.stringify({ slug, page: obs.page, text: obs.text })
       });
       if (res.ok) delete pending[slug];
-      // Un refus (403 = rôle lecteur, 401 = session expirée) n'est pas une erreur réseau
+      // Un refus (403 = rôle sans droit d'écriture, 401 = session expirée) n'est pas une erreur réseau
       // transitoire : inutile de le garder en file pour un retry automatique.
       else if (res.status === 403 || res.status === 401) delete pending[slug];
     } catch (e) {
@@ -4133,8 +4139,9 @@ function openObservationModal(slug, title, pageName) {
   // la précédente observation peut avoir un autre auteur, affiché pour info.
   const previousAuthor = obs && obs.author ? 'Dernier auteur : ' + obs.author + ' · ' : '';
   document.getElementById('obsModalAuthor').textContent = previousAuthor + 'Vous : ' + (TDB_USER ? TDB_USER.name : '—');
-  // Rôle lecteur : consultation seule, pas d'écriture (cohérent avec l'API qui refuserait de toute façon).
-  const readOnly = !TDB_USER || TDB_USER.role === 'lecteur';
+  // Seuls admin et observateur peuvent écrire des observations (cohérent avec
+  // l'API qui refuserait de toute façon) — lecteur et stratégie sont en lecture seule ici.
+  const readOnly = !TDB_USER || !(TDB_USER.role === 'admin' || TDB_USER.role === 'observateur');
   document.getElementById('obsModalText').readOnly = readOnly;
   const saveBtn = document.querySelector('#obsModalOverlay .btn-save');
   if (saveBtn) saveBtn.style.display = readOnly ? 'none' : '';
@@ -4194,7 +4201,7 @@ async function saveObservation() {
 let USERS_LIST = [];
 let _userModalEditId = null; // null = création ; sinon id de l'utilisateur en cours de modification
 
-const ROLE_LABELS = { admin: 'Admin', observateur: 'Observateur', lecteur: 'Lecteur' };
+const ROLE_LABELS = { admin: 'Admin', strategie: 'Stratégie', observateur: 'Observateur', lecteur: 'Lecteur' };
 
 async function loadUsers() {
   try {

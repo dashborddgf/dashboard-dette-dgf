@@ -788,27 +788,31 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
   </form>
 </div>
 
-<!-- ═══════ MOT DE PASSE OUBLIÉ (demande de réinitialisation) ═══════
-     Envoie l'e-mail au backend, qui dépose un lien de réinitialisation auprès
-     du flow Power Automate existant (même principe que les observations/
-     imports) — c'est ce flow qui envoie réellement l'e-mail et/ou le SMS. -->
+<!-- ═══════ MOT DE PASSE OUBLIÉ (vérification d'identité en libre-service) ═══════
+     Aucun e-mail/SMS envoyé (webhook Power Automate indisponible) : l'identité
+     est vérifiée directement par le backend via l'adresse e-mail + le numéro
+     de téléphone déjà enregistrés sur le compte (preuve minimale, sans ancien
+     mot de passe). En cas de correspondance, bascule immédiatement vers l'écran
+     de choix du nouveau mot de passe (#resetPasswordGate), sans lien externe. -->
 <div id="forgotPasswordGate" class="login-gate" style="display:none">
   <form class="login-card" id="forgotPasswordForm" autocomplete="off">
     <div class="login-logo">DGF</div>
     <div class="login-title">Mot de passe oublié</div>
-    <div class="login-sub">Indiquez votre adresse e-mail : un lien de réinitialisation vous sera envoyé.</div>
+    <div class="login-sub">Indiquez votre adresse e-mail et votre numéro de téléphone enregistrés sur votre compte.</div>
     <label class="login-label" for="fpgEmail">Adresse e-mail</label>
     <input type="email" id="fpgEmail" class="login-input" placeholder="prenom.nom@dgf.ci" autocomplete="username" required>
+    <label class="login-label" for="fpgPhone" style="margin-top:8px">Numéro de téléphone enregistré</label>
+    <input type="tel" id="fpgPhone" class="login-input" placeholder="07 00 00 00 00" autocomplete="tel" required>
     <div class="login-error" id="forgotPasswordError" hidden></div>
-    <div class="login-sub" id="forgotPasswordSuccess" hidden style="color:var(--ok,#037B3D)"></div>
-    <button type="submit" class="login-btn" id="forgotPasswordSubmitBtn">Envoyer le lien</button>
+    <button type="submit" class="login-btn" id="forgotPasswordSubmitBtn">Continuer</button>
     <div class="login-foot" style="cursor:pointer;text-decoration:underline" onclick="closeForgotPasswordGate()">Retour à la connexion</div>
   </form>
 </div>
 
-<!-- ═══════ RÉINITIALISATION DU MOT DE PASSE (depuis le lien reçu) ═══════
-     Affiché à la place de la connexion quand l'URL contient ?reset_token=...
-     &email=... (lien envoyé par e-mail/SMS via le flow Power Automate). -->
+<!-- ═══════ RÉINITIALISATION DU MOT DE PASSE ═══════
+     Affiché juste après la vérification d'identité ci-dessus (ou, pour
+     compatibilité, depuis un lien ?reset_token=...&email=... si ce canal est
+     un jour réactivé). -->
 <div id="resetPasswordGate" class="login-gate" style="display:none">
   <form class="login-card" id="resetPasswordForm" autocomplete="off" style="max-width:480px">
     <div class="login-logo">DGF</div>
@@ -950,7 +954,6 @@ async function tdbFetch(path, options){
   window.openForgotPasswordGate = function(){
     document.getElementById('loginGate').style.display = 'none';
     document.getElementById('forgotPasswordError').hidden = true;
-    document.getElementById('forgotPasswordSuccess').hidden = true;
     document.getElementById('forgotPasswordSubmitBtn').disabled = false;
     document.getElementById('forgotPasswordGate').style.display = 'flex';
   };
@@ -958,6 +961,14 @@ async function tdbFetch(path, options){
     document.getElementById('forgotPasswordGate').style.display = 'none';
     document.getElementById('loginGate').style.display = 'flex';
   };
+
+  // Jeton obtenu après vérification d'identité (e-mail + téléphone), gardé en
+  // mémoire pour l'écran de choix du nouveau mot de passe ci-dessous — jamais
+  // mis dans l'URL. Les variables issues d'un éventuel lien ?reset_token=...
+  // (canal e-mail/SMS, inactif tant que le webhook n'est pas configuré) restent
+  // en repli pour compatibilité.
+  let selfResetEmail = null;
+  let selfResetToken = null;
 
   // Lien reçu par e-mail/SMS (?reset_token=...&email=...) : priorité sur la
   // connexion normale, pas de restauration de session dans ce cas.
@@ -1034,24 +1045,31 @@ async function tdbFetch(path, options){
   if (fpgForm) fpgForm.addEventListener('submit', async function(e){
     e.preventDefault();
     const errorEl = document.getElementById('forgotPasswordError');
-    const successEl = document.getElementById('forgotPasswordSuccess');
     const submitBtn = document.getElementById('forgotPasswordSubmitBtn');
     errorEl.hidden = true;
     const email = document.getElementById('fpgEmail').value;
+    const phone = document.getElementById('fpgPhone').value;
+    submitBtn.disabled = true;
     try {
-      const res = await tdbFetch('/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+      const res = await tdbFetch('/verify-identity', { method: 'POST', body: JSON.stringify({ email, phone }) });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
-        successEl.textContent = body.message || "Si un compte existe, un message a été envoyé.";
-        successEl.hidden = false;
-        submitBtn.disabled = true;
+        selfResetEmail = body.email;
+        selfResetToken = body.token;
+        document.getElementById('forgotPasswordGate').style.display = 'none';
+        document.getElementById('resetPasswordError').hidden = true;
+        document.getElementById('resetPasswordForm').reset();
+        document.getElementById('resetPasswordGate').style.display = 'flex';
         return;
       }
-      errorEl.textContent = body.message || "Échec de l'envoi — réessayez.";
+      const firstError = body && body.errors ? Object.values(body.errors)[0][0] : null;
+      errorEl.textContent = firstError || body.message || "Ces informations ne correspondent à aucun compte actif.";
       errorEl.hidden = false;
     } catch (e) {
       errorEl.textContent = 'Erreur réseau — réessayez.';
       errorEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 
@@ -1075,12 +1093,20 @@ async function tdbFetch(path, options){
     try {
       const res = await tdbFetch('/reset-password', {
         method: 'POST',
-        body: JSON.stringify({ email: resetEmail, token: resetToken, password: pw, password_confirmation: confirm })
+        body: JSON.stringify({
+          email: selfResetEmail || resetEmail,
+          token: selfResetToken || resetToken,
+          password: pw,
+          password_confirmation: confirm
+        })
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
-        // Retire reset_token/email de l'URL pour éviter une resoumission accidentelle
-        // au rechargement, puis revient à l'écran de connexion normal.
+        selfResetEmail = null;
+        selfResetToken = null;
+        // Retire reset_token/email de l'URL (si présents) pour éviter une
+        // resoumission accidentelle au rechargement, puis revient à l'écran
+        // de connexion normal.
         history.replaceState(null, '', location.pathname);
         document.getElementById('resetPasswordGate').style.display = 'none';
         document.getElementById('loginGate').style.display = 'flex';

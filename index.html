@@ -924,6 +924,11 @@ async function tdbFetch(path, options){
     if (systemeSection) systemeSection.style.display = (user.role === 'admin' || user.role === 'strategie') ? '' : 'none';
     const adminUsersNav = document.getElementById('nav-admin-users');
     if (adminUsersNav) adminUsersNav.style.display = (user.role === 'admin') ? '' : 'none';
+    // "Nos Productions" : réservé à admin et stratégie. Observateur et
+    // lecteur ne le voient jamais (seul "Historiques", toujours visible,
+    // reste accessible à tous).
+    const nosProductionsGroup = document.getElementById('navgroup-nos-productions');
+    if (nosProductionsGroup) nosProductionsGroup.style.display = (user.role === 'admin' || user.role === 'strategie') ? '' : 'none';
     // Au premier chargement, ces appels ont pu échouer (401) avant que la session
     // ne soit confirmée ci-dessus — on les relance pour charger les vraies données
     // dès que l'utilisateur est authentifié (sans attendre un rechargement de page).
@@ -1203,7 +1208,9 @@ async function tdbFetch(path, options){
     </div>
   </div>
 
-  <div class="nav-group" id="navgroup-nos-productions" data-nav-key="nos-productions">
+  <!-- "Nos Productions" : réservé à admin et stratégie (masqué par défaut,
+       affiché dynamiquement par JS après connexion, voir unlock()). -->
+  <div class="nav-group" id="navgroup-nos-productions" data-nav-key="nos-productions" style="display:none">
     <div class="nav-item nav-group-toggle" onclick="toggleNavGroup('nos-productions',this)">
       <span class="nav-item-main">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke-width="1.3"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke-width="1.3"/></svg>
@@ -1247,6 +1254,12 @@ async function tdbFetch(path, options){
     </div>
   </div>
 
+  <!-- "Historiques" : visible et accessible à tous les comptes (jamais masqué). -->
+  <div class="nav-item" onclick="openHistoriqueFolder()" title="Consulter les MAD archivés">
+    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3M3.05 11a9 9 0 1 1 .5 3.5" stroke-width="1.5"/><path d="M3 5v5h5" stroke-width="1.5"/></svg>
+    Historiques
+  </div>
+
   <!-- Section "Système" réservée aux rôles admin et stratégie : masquée par
        défaut, affichée dynamiquement par JS après connexion (voir unlock()).
        Observateur et lecteur ne voient jamais cette section. Dans la section,
@@ -1261,10 +1274,6 @@ async function tdbFetch(path, options){
     <div class="nav-item" onclick="openBSFolder()" title="Import Bilan / Balance de Situation (à venir)">
       <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-width="1.5"/></svg>
       Import BS
-    </div>
-    <div class="nav-item" onclick="openHistoriqueFolder()" title="Consulter les MAD archivés">
-      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8v4l3 3M3.05 11a9 9 0 1 1 .5 3.5" stroke-width="1.5"/><path d="M3 5v5h5" stroke-width="1.5"/></svg>
-      Historiques
     </div>
     <div class="nav-item" id="nav-admin-users" onclick="showScreen('admin-users',this)" title="Gérer les comptes utilisateurs">
       <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke-width="1.5"/></svg>

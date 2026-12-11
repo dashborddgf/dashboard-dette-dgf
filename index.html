@@ -2541,6 +2541,13 @@ function openSharePointFolder(url) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+/* Seuls admin et stratégie déposent/retirent des fichiers : eux seuls voient
+   le rappel de procédure d'import avant ouverture du dossier SharePoint. Les
+   autres rôles (lecture seule) ouvrent directement le contenu, sans popup. */
+function canUploadToSharePoint() {
+  return !!TDB_USER && (TDB_USER.role === 'admin' || TDB_USER.role === 'strategie');
+}
+
 /* Boîte de confirmation générique (remplace confirm() natif du navigateur) —
    réutilisable pour tout "Voulez-vous continuer ?" du dashboard. */
 function showConfirmModal({ title, lines, acceptLabel, cancelLabel, onAccept }) {
@@ -2559,6 +2566,7 @@ function showConfirmModal({ title, lines, acceptLabel, cancelLabel, onAccept }) 
 }
 
 function openMADFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.madFolderUrl); return; }
   showConfirmModal({
     title: 'Import MAD',
     lines: [
@@ -2572,6 +2580,7 @@ function openMADFolder() {
 }
 
 function openBSFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.bsFolderUrl); return; }
   showConfirmModal({
     title: 'Import BS',
     lines: ["Le dossier SharePoint BS va s'ouvrir dans un nouvel onglet."],
@@ -2581,6 +2590,7 @@ function openBSFolder() {
 }
 
 function openESGFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.esgFolderUrl); return; }
   showConfirmModal({
     title: 'Import ESG',
     lines: ["Le dossier SharePoint ESG va s'ouvrir dans un nouvel onglet."],
@@ -2589,6 +2599,7 @@ function openESGFolder() {
   });
 }
 function openFichesDetteFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.fichesDetteFolderUrl); return; }
   showConfirmModal({
     title: 'Import Fiches de la Dette',
     lines: ["Le dossier SharePoint Fiches de la Dette va s'ouvrir dans un nouvel onglet."],
@@ -2597,6 +2608,7 @@ function openFichesDetteFolder() {
   });
 }
 function openAVDFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.avdFolderUrl); return; }
   showConfirmModal({
     title: 'Import AVD',
     lines: ["Le dossier SharePoint AVD va s'ouvrir dans un nouvel onglet."],
@@ -2605,6 +2617,7 @@ function openAVDFolder() {
   });
 }
 function openNotesFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.notesFolderUrl); return; }
   showConfirmModal({
     title: 'Import Notes',
     lines: ["Le dossier SharePoint Notes va s'ouvrir dans un nouvel onglet."],
@@ -2613,6 +2626,7 @@ function openNotesFolder() {
   });
 }
 function openNSHFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.nshFolderUrl); return; }
   showConfirmModal({
     title: 'Import NSH',
     lines: ["Le dossier SharePoint NSH va s'ouvrir dans un nouvel onglet."],
@@ -2621,6 +2635,7 @@ function openNSHFolder() {
   });
 }
 function openSDMTFolder() {
+  if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.sdmtFolderUrl); return; }
   showConfirmModal({
     title: 'Import SDMT',
     lines: ["Le dossier SharePoint SDMT va s'ouvrir dans un nouvel onglet."],

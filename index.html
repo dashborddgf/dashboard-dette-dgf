@@ -924,11 +924,6 @@ async function tdbFetch(path, options){
     if (systemeSection) systemeSection.style.display = (user.role === 'admin' || user.role === 'strategie') ? '' : 'none';
     const adminUsersNav = document.getElementById('nav-admin-users');
     if (adminUsersNav) adminUsersNav.style.display = (user.role === 'admin') ? '' : 'none';
-    // "Nos Productions" : réservé à admin et stratégie. Observateur et
-    // lecteur ne le voient jamais (seul "Historiques", toujours visible,
-    // reste accessible à tous).
-    const nosProductionsGroup = document.getElementById('navgroup-nos-productions');
-    if (nosProductionsGroup) nosProductionsGroup.style.display = (user.role === 'admin' || user.role === 'strategie') ? '' : 'none';
     // Au premier chargement, ces appels ont pu échouer (401) avant que la session
     // ne soit confirmée ci-dessus — on les relance pour charger les vraies données
     // dès que l'utilisateur est authentifié (sans attendre un rechargement de page).
@@ -1208,9 +1203,11 @@ async function tdbFetch(path, options){
     </div>
   </div>
 
-  <!-- "Nos Productions" : réservé à admin et stratégie (masqué par défaut,
-       affiché dynamiquement par JS après connexion, voir unlock()). -->
-  <div class="nav-group" id="navgroup-nos-productions" data-nav-key="nos-productions" style="display:none">
+  <!-- "Nos Productions" : visible et accessible à tous les comptes. Seuls
+       admin et stratégie ont un accès en écriture sur ces bibliothèques
+       SharePoint (configuré côté SharePoint) ; les autres rôles y sont
+       en lecture seule. -->
+  <div class="nav-group" id="navgroup-nos-productions" data-nav-key="nos-productions">
     <div class="nav-item nav-group-toggle" onclick="toggleNavGroup('nos-productions',this)">
       <span class="nav-item-main">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke-width="1.3"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke-width="1.3"/></svg>

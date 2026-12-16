@@ -4633,6 +4633,11 @@ function setMobileActive(el) {
 // Patch showScreen to also work without event
 const _origShow = showScreen;
 window.showScreen = function(id, el) {
+  // Même garde-fou que la définition initiale (voir plus haut) : ce patch
+  // remplaçait entièrement showScreen() sans le reprendre, ce qui laissait
+  // l'écran "admin-users" accessible (via dgf_last_screen restauré au
+  // rechargement) à des comptes non-admin, dont stratégie.
+  if (id === 'admin-users' && (!TDB_USER || TDB_USER.role !== 'admin')) { id = 'vue-exec'; el = null; }
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const scr = document.getElementById('screen-' + id);

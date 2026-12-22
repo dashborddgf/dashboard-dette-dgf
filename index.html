@@ -406,6 +406,13 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 .modal-actions .btn-cancel{background:#F1F5F9;color:var(--gray)}
 .modal-actions .btn-save{background:var(--green);color:#fff}
 
+/* ── VISIONNEUSE DE DOCUMENT INTÉGRÉE (bouton "Consulter" de Nos Productions) ── */
+.modal-box-viewer{width:min(1100px,94vw);height:min(820px,90vh);display:flex;flex-direction:column}
+.doc-viewer-body{flex:1;border-radius:8px;overflow:hidden;border:1px solid var(--border);margin-top:8px;background:#F4F5F7}
+.doc-viewer-body iframe{width:100%;height:100%;border:none}
+.doc-viewer-open-tab{font-size:11px;font-weight:700;color:var(--green);text-decoration:none;white-space:nowrap}
+.doc-viewer-open-tab:hover{text-decoration:underline}
+
 /* ── Boîte de confirmation générique (Import MAD/BS, etc.) ── */
 .confirm-card{background:#fff;border-radius:16px;width:min(360px,88vw);padding:28px 26px 22px;box-shadow:0 16px 40px rgba(0,0,0,.3);text-align:center;display:flex;flex-direction:column;align-items:center}
 .confirm-card-icon{width:60px;height:60px;border-radius:50%;border:3px solid var(--orange);display:flex;align-items:center;justify-content:center;margin-bottom:16px;flex-shrink:0}
@@ -1725,6 +1732,22 @@ async function tdbFetch(path, options){
   </div>
 </div>
 
+<!-- VISIONNEUSE DE DOCUMENT INTÉGRÉE (bouton "Consulter" de Nos Productions) -->
+<div class="modal-overlay" id="docViewerModalOverlay" onclick="if(event.target===this) closeDocViewer()">
+  <div class="modal-box modal-box-viewer">
+    <div class="modal-header">
+      <span id="docViewerTitle">Document</span>
+      <div style="display:flex;align-items:center;gap:16px">
+        <a href="#" id="docViewerOpenNewTab" target="_blank" rel="noopener noreferrer" class="doc-viewer-open-tab">↗ Ouvrir dans un nouvel onglet</a>
+        <button type="button" onclick="closeDocViewer()" title="Fermer">✕</button>
+      </div>
+    </div>
+    <div class="doc-viewer-body">
+      <iframe id="docViewerFrame" src="" title="Aperçu du document" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL OBSERVATION (partagée par tous les graphiques/tableaux) -->
 <div class="modal-overlay" id="obsModalOverlay" onclick="if(event.target===this) closeObservationModal()">
   <div class="modal-box">
@@ -2728,8 +2751,26 @@ async function loadProductionsData() {
 }
 loadProductionsData();
 
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+/* Ouvre un document directement dans le dashboard (iframe modale) plutôt que
+   dans un nouvel onglet. N'affiche réellement le fichier que si l'URL fournie
+   est un lien "Intégrer/Embed" SharePoint (Partager > Intégrer) : un lien de
+   consultation ou de dossier classique refuse d'être affiché en iframe
+   (en-tête X-Frame-Options côté SharePoint) — dans ce cas la zone reste
+   blanche et l'utilisateur peut toujours cliquer "Ouvrir dans un nouvel
+   onglet" à droite du titre. */
+function openDocViewer(url, title) {
+  const overlay = document.getElementById('docViewerModalOverlay');
+  if (!overlay || !url) { openSharePointFolder(url); return; }
+  document.getElementById('docViewerTitle').textContent = title || 'Document';
+  document.getElementById('docViewerOpenNewTab').href = url;
+  document.getElementById('docViewerFrame').src = url;
+  overlay.classList.add('open');
+}
+function closeDocViewer() {
+  const overlay = document.getElementById('docViewerModalOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('open');
+  document.getElementById('docViewerFrame').src = '';
 }
 
 function showProductionsCategory(key, el) {
@@ -2743,20 +2784,58 @@ function renderProductionsCategory(key) {
   document.getElementById('productionsCategoryTitle').textContent = cat.label;
   const docs = PRODUCTIONS_DATA[key] || [];
   const tbody = document.getElementById('productionsTableBody');
+  tbody.innerHTML = '';
+
   if (!docs.length) {
-    tbody.innerHTML = `<tr><td colspan="3" class="productions-empty">Aucun document répertorié pour le moment ici — <a href="#" onclick="openSharePointFolder('${cat.folderUrl}');return false;">consulter le dossier SharePoint ${escapeHtml(cat.label)}</a>.</td></tr>`;
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 3;
+    td.className = 'productions-empty';
+    td.append('Aucun document répertorié pour le moment ici — ');
+    const a = document.createElement('a');
+    a.href = '#';
+    a.textContent = 'consulter le dossier SharePoint ' + cat.label;
+    a.onclick = (e) => { e.preventDefault(); openSharePointFolder(cat.folderUrl); };
+    td.append(a, '.');
+    tr.appendChild(td);
+    tbody.appendChild(tr);
     return;
   }
-  tbody.innerHTML = docs.map((d, i) => {
+
+  docs.forEach((d, i) => {
     const consulterUrl = d.consulter || cat.folderUrl;
     const telechargerUrl = d.telecharger || cat.folderUrl;
-    const catCell = i === 0 ? `<td class="productions-cat" rowspan="${docs.length}">${escapeHtml(cat.label)}</td>` : '';
-    const consultClass = d.actuel ? 'btn-consulter is-current' : 'btn-consulter';
-    return `<tr>${catCell}<td>${escapeHtml(d.titre)}</td><td class="productions-actions">`
-      + `<button type="button" class="${consultClass}" onclick="window.open('${consulterUrl}','_blank','noopener,noreferrer')">↗ Consulter</button>`
-      + `<button type="button" class="btn-telecharger" onclick="window.open('${telechargerUrl}','_blank','noopener,noreferrer')">⬇ Télécharger</button>`
-      + `</td></tr>`;
-  }).join('');
+    const tr = document.createElement('tr');
+
+    if (i === 0) {
+      const catTd = document.createElement('td');
+      catTd.className = 'productions-cat';
+      catTd.rowSpan = docs.length;
+      catTd.textContent = cat.label;
+      tr.appendChild(catTd);
+    }
+
+    const titleTd = document.createElement('td');
+    titleTd.textContent = d.titre || '';
+    tr.appendChild(titleTd);
+
+    const actionsTd = document.createElement('td');
+    actionsTd.className = 'productions-actions';
+    const consultBtn = document.createElement('button');
+    consultBtn.type = 'button';
+    consultBtn.className = d.actuel ? 'btn-consulter is-current' : 'btn-consulter';
+    consultBtn.textContent = '↗ Consulter';
+    consultBtn.onclick = () => openDocViewer(consulterUrl, d.titre);
+    const dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'btn-telecharger';
+    dlBtn.textContent = '⬇ Télécharger';
+    dlBtn.onclick = () => window.open(telechargerUrl, '_blank', 'noopener,noreferrer');
+    actionsTd.append(consultBtn, dlBtn);
+    tr.appendChild(actionsTd);
+
+    tbody.appendChild(tr);
+  });
 }
 
 /* Télécharge l'onglet actuellement affiché en PDF via l'impression native du navigateur

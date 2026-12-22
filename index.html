@@ -2572,7 +2572,8 @@ function openMADFolder() {
     lines: [
       "Le dossier SharePoint MAD va s'ouvrir dans un nouvel onglet.",
       "Avant de déposer le nouveau MAD, déplacez l'ancien fichier dans le dossier Historique.",
-      "Déposez ensuite le nouveau fichier MAD en gardant la même structure de colonnes."
+      "Déposez ensuite le nouveau fichier MAD en gardant la même structure de colonnes.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
     ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.madFolderUrl)
@@ -2583,7 +2584,10 @@ function openBSFolder() {
   if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.bsFolderUrl); return; }
   showConfirmModal({
     title: 'Import BS',
-    lines: ["Le dossier SharePoint BS va s'ouvrir dans un nouvel onglet."],
+    lines: [
+      "Le dossier SharePoint BS va s'ouvrir dans un nouvel onglet.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
+    ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.bsFolderUrl)
   });
@@ -2593,7 +2597,10 @@ function openESGFolder() {
   if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.esgFolderUrl); return; }
   showConfirmModal({
     title: 'Import ESG',
-    lines: ["Le dossier SharePoint ESG va s'ouvrir dans un nouvel onglet."],
+    lines: [
+      "Le dossier SharePoint ESG va s'ouvrir dans un nouvel onglet.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
+    ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.esgFolderUrl)
   });
@@ -2602,7 +2609,10 @@ function openFichesDetteFolder() {
   if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.fichesDetteFolderUrl); return; }
   showConfirmModal({
     title: 'Import Fiches de la Dette',
-    lines: ["Le dossier SharePoint Fiches de la Dette va s'ouvrir dans un nouvel onglet."],
+    lines: [
+      "Le dossier SharePoint Fiches de la Dette va s'ouvrir dans un nouvel onglet.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
+    ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.fichesDetteFolderUrl)
   });
@@ -2611,7 +2621,10 @@ function openAVDFolder() {
   if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.avdFolderUrl); return; }
   showConfirmModal({
     title: 'Import AVD',
-    lines: ["Le dossier SharePoint AVD va s'ouvrir dans un nouvel onglet."],
+    lines: [
+      "Le dossier SharePoint AVD va s'ouvrir dans un nouvel onglet.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
+    ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.avdFolderUrl)
   });
@@ -2620,7 +2633,10 @@ function openNotesFolder() {
   if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.notesFolderUrl); return; }
   showConfirmModal({
     title: 'Import Notes',
-    lines: ["Le dossier SharePoint Notes va s'ouvrir dans un nouvel onglet."],
+    lines: [
+      "Le dossier SharePoint Notes va s'ouvrir dans un nouvel onglet.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
+    ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.notesFolderUrl)
   });
@@ -2629,7 +2645,10 @@ function openNSHFolder() {
   if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.nshFolderUrl); return; }
   showConfirmModal({
     title: 'Import NSH',
-    lines: ["Le dossier SharePoint NSH va s'ouvrir dans un nouvel onglet."],
+    lines: [
+      "Le dossier SharePoint NSH va s'ouvrir dans un nouvel onglet.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
+    ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.nshFolderUrl)
   });
@@ -2638,7 +2657,10 @@ function openSDMTFolder() {
   if (!canUploadToSharePoint()) { openSharePointFolder(SHAREPOINT_MAD_CONFIG.sdmtFolderUrl); return; }
   showConfirmModal({
     title: 'Import SDMT',
-    lines: ["Le dossier SharePoint SDMT va s'ouvrir dans un nouvel onglet."],
+    lines: [
+      "Le dossier SharePoint SDMT va s'ouvrir dans un nouvel onglet.",
+      "Si un fichier du même nom existe déjà, SharePoint vous proposera \"Remplacer\" (charger la nouvelle version) ou \"Conserver les deux\" — choisissez \"Remplacer\" pour mettre à jour le fichier."
+    ],
     acceptLabel: 'Ouvrir le dossier',
     onAccept: () => openSharePointFolder(SHAREPOINT_MAD_CONFIG.sdmtFolderUrl)
   });

@@ -1378,14 +1378,26 @@ async function tdbFetch(path, options){
     </div>
   </div>
 
+  <!-- Filtre unifié Vue d'ensemble (Encours / Indicateur coût et Risque / Répartition de la Dette) :
+       Mois/Année est déjà piloté globalement par les sélecteurs madHistYearSelect/madHistMonthSelect
+       du topbar (madView()/bsView() en tiennent déjà compte partout) — seuls les 3 pilules
+       d'affichage ci-dessous sont propres à ce groupe. Masqué sur les autres écrans. -->
+  <div class="filter-bar" id="filterBar-vueensemble" style="margin-bottom:12px;border-radius:8px;position:static;display:none">
+    <span class="filter-label">🔍 Affichage</span>
+    <div class="filter-sep"></div>
+    <div id="veDisplayFilter" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    <div id="veValeurFilter" style="display:flex;flex-wrap:wrap;gap:6px;margin-left:10px"></div>
+    <div id="veColonnesFilter" style="display:flex;flex-wrap:wrap;gap:6px;margin-left:10px"></div>
+  </div>
+
   <!-- CONTENT -->
   <div class="content">
 
   <!-- ══════════════ VUE EXECUTIVE ══════════════ -->
   <div class="screen active" id="screen-vue-exec">
 
-    <div class="enc-wrap">
-      <div class="enc-header">Encours de la dette publique</div>
+    <div class="enc-wrap" id="enc-block-stock">
+      <div class="enc-header">Encours de la dette publique (Stock Dette)</div>
       <div class="enc-grid enc-grid-2">
         <div class="enc-box">
           <div class="enc-box-label">Encours total de la dette</div>
@@ -1413,6 +1425,42 @@ async function tdbFetch(path, options){
           <div class="enc-box-label">Dette garantie par l'Etat</div>
           <div class="enc-box-value green" id="enc-garantie-value">—</div>
           <div class="enc-box-tag green" id="enc-garantie-tag">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="enc-wrap" id="enc-block-service" style="margin-top:14px">
+      <div class="enc-header">Service courant payé</div>
+      <div class="enc-grid enc-grid-3">
+        <div class="enc-box">
+          <div class="enc-box-label">Total (capital + intérêts)</div>
+          <div class="enc-box-value green" id="enc-svc-total">—</div>
+        </div>
+        <div class="enc-box">
+          <div class="enc-box-label">Dette extérieure</div>
+          <div class="enc-box-value green" id="enc-svc-ext">—</div>
+        </div>
+        <div class="enc-box">
+          <div class="enc-box-label">Dette intérieure</div>
+          <div class="enc-box-value green" id="enc-svc-int">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="enc-wrap" id="enc-block-tirages" style="margin-top:14px">
+      <div class="enc-header">Tirages et mobilisations d'emprunts</div>
+      <div class="enc-grid enc-grid-3">
+        <div class="enc-box">
+          <div class="enc-box-label">Total mobilisé</div>
+          <div class="enc-box-value green" id="enc-mob-total">—</div>
+        </div>
+        <div class="enc-box">
+          <div class="enc-box-label">Dette extérieure</div>
+          <div class="enc-box-value green" id="enc-mob-ext">—</div>
+        </div>
+        <div class="enc-box">
+          <div class="enc-box-label">Dette intérieure</div>
+          <div class="enc-box-value green" id="enc-mob-int">—</div>
         </div>
       </div>
     </div>
@@ -1913,6 +1961,7 @@ function showScreen(id, el) {
     if (grp) grp.classList.add('open');
   }
   try { localStorage.setItem('dgf_last_screen', id); } catch (e) {}
+  syncFilterBarVueEnsemble(id);
   refreshAll();
   if (id === 'comparaison') { loadHistoryIndex().then(() => { renderComparisonPicker(); refreshComparison(); populateEvolRangeSelects(); renderEvolVarFilter('evolVarFilterMAD', EVOL_VAR, 'toggleEvolVarMAD'); renderEvolValeurFilter('evolValeurFilterMAD'); renderEvolDisplayFilter('evolDisplayFilterMAD'); }); }
   if (id === 'comparaison-bs') { loadBSData().then(() => buildComparisonIndicateursBS()); }
@@ -2463,41 +2512,36 @@ function setStatPib(id, pct) {
   if (el) el.textContent = (Math.round(pct * 10) / 10).toString().replace('.', ',') + '% PIB';
 }
 
-/* Onglet Vue d'ensemble — 3 colonnes Encours / Mobilisation / Service,
-   chacune Total / Intérieur / Extérieur, dynamiques depuis le MAD Actif. */
+/* Écran "Encours" — pilule Stock Dette/Service courant payé/Tirages et
+   mobilisations d'emprunts du filtre #filterBar-vueensemble : montre/cache
+   les 3 blocs ci-dessous (VE_COLONNES) et calcule Service/Tirages, qui
+   n'avaient jusqu'ici aucun affichage sur cet écran (seul Stock existait,
+   via refreshEncoursPublique). */
 function refreshVueEnsembleColonnes(enc) {
   const intKeys=['BCEAO','BanqComm','TitriseesDomestique','BT','TPCI','OAT','Sukuk','RCI'];
   const extKeys=['FMI','BM','BAD','BID','AutresMulti','AFD','KFW','EximbankChine','JICA','AutresBil','Eurobonds','Samourai','Commerciaux'];
   const sumBy = (obj, keys) => keys.reduce((a,k) => a + (obj[k] || 0), 0);
-  const periode = (MAD_VIEW && MAD_VIEW.meta && MAD_VIEW.meta.periode) || MAD_META.periode || '';
-  ['col-enc-period','col-mob-period','col-svc-period'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent = periode; });
 
-  // Encours (+ %PIB dérivé du ratio officiel de l'année du MAD, au prorata Int/Ext)
-  const encInt = sumBy(madView().encours, intKeys);
-  const encExt = sumBy(madView().encours, extKeys);
-  const encTotal = encInt + encExt;
-  const ym = periodeToYearMonth(periode) || {};
-  const ratioTotal = ratioPibPourAnnee(ym.year || '');
-  const pib = ratioTotal ? encTotal / (ratioTotal / 100) : 0;
-  setStatValue('col-enc-total', encTotal); setStatPib('col-enc-total-pib', ratioTotal);
-  setStatValue('col-enc-int', encInt); setStatPib('col-enc-int-pib', pib ? encInt/pib*100 : 0);
-  setStatValue('col-enc-ext', encExt); setStatPib('col-enc-ext-pib', pib ? encExt/pib*100 : 0);
+  const showHide = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
+  showHide('enc-block-stock', VE_COLONNES.stock);
+  showHide('enc-block-service', VE_COLONNES.service);
+  showHide('enc-block-tirages', VE_COLONNES.tirages);
 
-  // Mobilisation
-  const mob = madView().mobilisations || {};
-  const mobInt = sumBy(mob, intKeys);
-  const mobExt = sumBy(mob, extKeys);
-  setStatValue('col-mob-total', mobInt + mobExt);
-  setStatValue('col-mob-int', mobInt);
-  setStatValue('col-mob-ext', mobExt);
-
-  // Service (capital + intérêts)
+  // Service courant payé (capital + intérêts)
   const svcSum = keys => keys.reduce((a,k) => { const v = madView().service[k] || [0,0]; return a + v[0] + v[1]; }, 0);
   const svcInt = svcSum(intKeys);
   const svcExt = svcSum(extKeys);
-  setStatValue('col-svc-total', svcInt + svcExt);
-  setStatValue('col-svc-int', svcInt);
-  setStatValue('col-svc-ext', svcExt);
+  setStatValue('enc-svc-total', svcInt + svcExt);
+  setStatValue('enc-svc-int', svcInt);
+  setStatValue('enc-svc-ext', svcExt);
+
+  // Tirages et mobilisations d'emprunts
+  const mob = madView().mobilisations || {};
+  const mobInt = sumBy(mob, intKeys);
+  const mobExt = sumBy(mob, extKeys);
+  setStatValue('enc-mob-total', mobInt + mobExt);
+  setStatValue('enc-mob-int', mobInt);
+  setStatValue('enc-mob-ext', mobExt);
 
   refreshEncoursPublique();
 }
@@ -2670,18 +2714,108 @@ function buildMaturiteBars() {
   renderCreancierBars('maturite-bars', buckets.map(b => ({ label: b.label, value: b.value })));
 }
 
+/* ─── Filtre unifié "Vue d'ensemble" (#filterBar-vueensemble) — Mois/Année
+   est déjà géré ailleurs (madHistYearSelect/madHistMonthSelect, cf. topbar) ;
+   ici seulement les 3 pilules propres à ce groupe. Affiché/masqué par
+   showScreen() selon l'écran actif ; Graphiques/Tableau et Nominale/%PIB
+   n'ont d'effet réel que sur les panneaux "Répartition de la Dette"
+   (renderCreancierBars), Stock/Service/Tirages n'a d'effet réel que sur
+   l'écran "Encours" (refreshVueEnsembleColonnes) — comportement assumé
+   dans le plan validé : même barre affichée partout pour la cohérence
+   visuelle, mais toutes les pilules n'agissent pas sur tous les écrans. ─── */
+let VE_DISPLAY_MODE = 'graph'; // 'graph' | 'table' — Répartition uniquement
+let VE_VALEUR_MODE = 'nominale'; // 'nominale' | 'pctpib' — Répartition uniquement
+const VE_COLONNES = { stock: true, service: true, tirages: true }; // Encours uniquement
+
+function currentPibValue(encTotal) {
+  const bs = bsView();
+  const pibPct = (bs.pibACCurrent != null) ? bs.pibACCurrent : (bs.pibAC ? bs.pibAC[Object.keys(bs.pibAC).sort().pop()] : null);
+  return pibPct ? encTotal / (pibPct / 100) : null;
+}
+
+function renderVeDisplayFilter() {
+  const host = document.getElementById('veDisplayFilter');
+  if (!host) return;
+  const opts = [{ k: 'graph', l: 'Graphiques' }, { k: 'table', l: 'Tableau' }];
+  host.innerHTML = opts.map(o => {
+    const on = VE_DISPLAY_MODE === o.k;
+    const bg = on ? 'var(--blue-bg)' : '#fff', bd = on ? 'var(--blue)' : 'var(--border)', fg = on ? 'var(--blue)' : 'var(--gray)';
+    return '<button type="button" onclick="toggleVeDisplayMode(\'' + o.k + '\')" style="border:1px solid ' + bd + ';background:' + bg + ';color:' + fg + ';border-radius:14px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">' + o.l + '</button>';
+  }).join('');
+}
+function toggleVeDisplayMode(mode) { VE_DISPLAY_MODE = mode; renderVeDisplayFilter(); refreshRepartitionDette(); }
+
+function renderVeValeurFilter() {
+  const host = document.getElementById('veValeurFilter');
+  if (!host) return;
+  const opts = [{ k: 'nominale', l: 'Nominale' }, { k: 'pctpib', l: '% PIB' }];
+  host.innerHTML = opts.map(o => {
+    const on = VE_VALEUR_MODE === o.k;
+    const bg = on ? 'var(--orange-bg)' : '#fff', bd = on ? 'var(--orange)' : 'var(--border)', fg = on ? 'var(--orange)' : 'var(--gray)';
+    return '<button type="button" onclick="toggleVeValeurMode(\'' + o.k + '\')" style="border:1px solid ' + bd + ';background:' + bg + ';color:' + fg + ';border-radius:14px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">' + o.l + '</button>';
+  }).join('');
+}
+function toggleVeValeurMode(mode) { VE_VALEUR_MODE = mode; renderVeValeurFilter(); refreshRepartitionDette(); }
+
+const VE_COLONNES_LABELS = { stock: 'Stock Dette', service: 'Service courant payé', tirages: 'Tirages et mobilisations d\'emprunts' };
+function renderVeColonnesFilter() {
+  const host = document.getElementById('veColonnesFilter');
+  if (!host) return;
+  host.innerHTML = Object.keys(VE_COLONNES_LABELS).map(k => {
+    const on = VE_COLONNES[k];
+    const bg = on ? 'var(--green-bg)' : '#fff', bd = on ? 'var(--green)' : 'var(--border)', fg = on ? 'var(--green)' : 'var(--gray)';
+    return '<button type="button" onclick="toggleVeColonne(\'' + k + '\')" style="border:1px solid ' + bd + ';background:' + bg + ';color:' + fg + ';border-radius:14px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">' + VE_COLONNES_LABELS[k] + '</button>';
+  }).join('');
+}
+function toggleVeColonne(key) { VE_COLONNES[key] = !VE_COLONNES[key]; renderVeColonnesFilter(); refreshVueEnsembleColonnes(getFilteredEncours()); }
+
+/* Affiche la barre de filtre sur Encours/Indicateurs/Répartition uniquement,
+   et (re)rend ses pilules — appelé depuis showScreen(). */
+function syncFilterBarVueEnsemble(id) {
+  const bar = document.getElementById('filterBar-vueensemble');
+  if (!bar) return;
+  const show = (id === 'vue-exec' || id === 'ratios' || id === 'repartition-dette');
+  bar.style.display = show ? '' : 'none';
+  if (show) { renderVeDisplayFilter(); renderVeValeurFilter(); renderVeColonnesFilter(); }
+}
+
+/* Recalcule les 5 panneaux de Répartition de la Dette avec les données déjà
+   en cache (aucun nouvel appel réseau) — utilisé quand Graphiques/Tableau ou
+   Nominale/%PIB change, sans repasser par refreshAll(). */
+function refreshRepartitionDette() {
+  const enc = getFilteredEncours();
+  buildCreancierBars(enc);
+  buildInstrumentsBars(enc);
+  buildBailleursBars(enc);
+  buildMaturiteBars();
+}
+
 function renderCreancierBars(hostId, items) {
   const host = document.getElementById(hostId);
   if (!host) return;
   if (!items.length) { host.innerHTML = '<div style="text-align:center;color:var(--gray);font-size:11px;padding:10px">Donnée non disponible pour le BS actuel.</div>'; return; }
   const palette = ['#037B3D','#EC8D08','#8FBF9E','#EFC873','#F4DFAE'];
   const total = items.reduce((a,x) => a + (x.value || 0), 0);
+  const pibValue = currentPibValue(total);
+
+  const rightLabel = x => {
+    if (VE_VALEUR_MODE === 'pctpib' && pibValue) return fmt(x.value / pibValue * 100) + '% PIB';
+    return fmt(total ? (x.value / total * 100) : 0) + '%';
+  };
+
+  if (VE_DISPLAY_MODE === 'table') {
+    host.innerHTML = '<table class="tbl" style="width:100%"><thead><tr><th style="text-align:left">Catégorie</th><th>Montant</th><th>' + (VE_VALEUR_MODE === 'pctpib' ? '% PIB' : '% du total') + '</th></tr></thead><tbody>' +
+      items.map(x => '<tr><td>' + x.label + '</td><td>' + fmt(x.value) + ' Mrds</td><td>' + rightLabel(x) + '</td></tr>').join('') +
+      '</tbody></table>';
+    return;
+  }
+
   host.innerHTML = items.map((x,i) => {
     const pct = total ? (x.value / total * 100) : 0;
     return '<div class="cred-row">' +
       '<div class="cred-label">' + x.label + '</div>' +
       '<div class="cred-track"><div class="cred-fill" style="width:' + Math.max(pct,1.2) + '%;background:' + palette[i % palette.length] + '"></div></div>' +
-      '<div class="cred-pct">' + fmt(pct) + '%</div>' +
+      '<div class="cred-pct">' + rightLabel(x) + '</div>' +
     '</div>';
   }).join('');
 }
@@ -4932,6 +5066,8 @@ document.addEventListener('DOMContentLoaded', () => {
       showScreen(savedScreen, navEl);
       const mobEl = document.querySelector('.mobile-nav-item[onclick*="showScreen(\'' + savedScreen + '\'"]');
       if (mobEl) setMobileActive(mobEl);
+    } else {
+      syncFilterBarVueEnsemble('vue-exec'); // écran par défaut (1re visite, pas d'écran sauvegardé)
     }
   } catch (e) {}
 });
@@ -4981,6 +5117,7 @@ window.showScreen = function(id, el) {
     if (grp) grp.classList.add('open');
   }
   try { localStorage.setItem('dgf_last_screen', id); } catch (e) {}
+  syncFilterBarVueEnsemble(id);
   refreshAll();
   if (id === 'comparaison') { loadHistoryIndex().then(() => { renderComparisonPicker(); refreshComparison(); populateEvolRangeSelects(); renderEvolVarFilter('evolVarFilterMAD', EVOL_VAR, 'toggleEvolVarMAD'); renderEvolValeurFilter('evolValeurFilterMAD'); renderEvolDisplayFilter('evolDisplayFilterMAD'); }); }
   if (id === 'comparaison-bs') { loadBSData().then(() => buildComparisonIndicateursBS()); }

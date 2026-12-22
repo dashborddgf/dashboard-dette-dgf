@@ -566,6 +566,16 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 .cred-col-devise .cred-pct{font-size:13px}
 @media (max-width:700px){.cred-cols{grid-template-columns:1fr;grid-template-areas:"ext" "int" "devise"}.cred-col-ext,.cred-col-int{border-right:none}.cred-row{grid-template-columns:80px 1fr 40px}}
 
+/* RÉPARTITION DE LA DETTE — onglets internes (Créanciers/Devises/Instruments/
+   Maturité/Par Bailleurs), partageant les styles .cred-* ci-dessus. */
+.repart-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.repart-tab{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:#fff;color:var(--gray);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.repart-tab.active{background:var(--green);border-color:var(--green);color:#fff}
+.repart-panel{display:none}
+.repart-panel.active{display:block}
+.cred-single{border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;background:var(--white);padding:28px 32px}
+.repart-maturite-note{background:var(--orange-bg);color:var(--orange);font-size:11.5px;font-weight:600;padding:10px 14px;border-radius:8px;margin:12px 0}
+
 
 /* PROGRESS */
 .pb-wrap{flex:1;background:var(--border);border-radius:4px;height:5px;overflow:hidden}
@@ -1172,19 +1182,19 @@ async function tdbFetch(path, options){
     <div class="nav-submenu" id="navsub-vue-ensemble">
       <div class="nav-item nav-subitem active" data-nav-key="vue-exec" onclick="showScreen('vue-exec',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 1v22M5 8l7-7 7 7M5 16l7 7 7-7" stroke-width="1.5"/></svg>
-        Encours de la dette
+        Encours
       </div>
-      <div class="nav-item nav-subitem" onclick="showScreen('portefeuille-dette',this)">
+      <div class="nav-item nav-subitem" data-nav-key="ratios" onclick="showScreen('ratios',this)">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-width="1.5"/></svg>
+        Indicateur coût et Risque
+      </div>
+      <div class="nav-item nav-subitem" data-nav-key="repartition-dette" onclick="showScreen('repartition-dette',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="1.5"/><path d="M3 12h18M12 3c-2.5 3-4 5.5-4 9s1.5 6 4 9M12 3c2.5 3 4 5.5 4 9s-1.5 6-4 9" stroke-width="1.5"/></svg>
-        Portefeuille de la Dette
+        Répartition de la Dette
       </div>
     </div>
   </div>
 
-  <div class="nav-item" data-nav-key="ratios" onclick="showScreen('ratios',this)">
-    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-width="1.5"/></svg>
-    Indicateurs coûts et Risques
-  </div>
   <div class="nav-group" id="navgroup-mad" data-nav-key="mad">
     <div class="nav-item nav-group-toggle" onclick="toggleNavGroup('mad',this)">
       <span class="nav-item-main">
@@ -1410,23 +1420,103 @@ async function tdbFetch(path, options){
   </div><!-- /vue-exec -->
 
   <!-- ══════════════ PORTEFEUILLE DE LA DETTE ══════════════ -->
-  <div class="screen" id="screen-portefeuille-dette">
-    <div class="cred-header">Répartition de la dette par type de créanciers et de devise</div>
-    <div class="cred-cols">
-      <div class="cred-col cred-col-ext">
-        <div class="cred-col-title">Dette extérieure</div>
-        <div id="creancier-ext-bars"></div>
-      </div>
-      <div class="cred-col cred-col-int">
-        <div class="cred-col-title">Dette intérieure</div>
-        <div id="creancier-int-bars"></div>
-      </div>
-      <div class="cred-col cred-col-devise">
-        <div class="cred-col-title">Répartition par type de devise</div>
-        <div id="devise-bars"></div>
+  <div class="screen" id="screen-repartition-dette">
+    <div class="repart-tabs">
+      <button type="button" class="repart-tab active" onclick="showRepartitionTab('creanciers',this)">Créanciers</button>
+      <button type="button" class="repart-tab" onclick="showRepartitionTab('devises',this)">Devises</button>
+      <button type="button" class="repart-tab" onclick="showRepartitionTab('instruments',this)">Instruments</button>
+      <button type="button" class="repart-tab" onclick="showRepartitionTab('maturite',this)">Maturité</button>
+      <button type="button" class="repart-tab" onclick="showRepartitionTab('bailleurs',this)">Par Bailleurs</button>
+    </div>
+
+    <div class="repart-panel active" id="repart-panel-creanciers">
+      <div class="cred-header">Répartition de la dette par type de créanciers</div>
+      <div class="cred-cols" style="grid-template-areas:'ext int'">
+        <div class="cred-col cred-col-ext">
+          <div class="cred-col-title">Dette extérieure</div>
+          <div id="creancier-ext-bars"></div>
+        </div>
+        <div class="cred-col cred-col-int">
+          <div class="cred-col-title">Dette intérieure</div>
+          <div id="creancier-int-bars"></div>
+        </div>
       </div>
     </div>
-  </div><!-- /portefeuille-dette -->
+
+    <div class="repart-panel" id="repart-panel-devises">
+      <div class="cred-header">Répartition par type de devise</div>
+      <div class="cred-single"><div id="devise-bars"></div></div>
+    </div>
+
+    <div class="repart-panel" id="repart-panel-instruments">
+      <div class="cred-header">Répartition par type d'instrument</div>
+      <div class="cred-single"><div id="instruments-bars"></div></div>
+    </div>
+
+    <div class="repart-panel" id="repart-panel-bailleurs">
+      <div class="cred-header">Répartition par bailleur individuel</div>
+      <div class="cred-cols" style="grid-template-areas:'ext int'">
+        <div class="cred-col cred-col-ext">
+          <div class="cred-col-title">Bailleurs multilatéraux</div>
+          <div id="bailleurs-multi-bars"></div>
+        </div>
+        <div class="cred-col cred-col-int">
+          <div class="cred-col-title">Bailleurs bilatéraux</div>
+          <div id="bailleurs-bi-bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="repart-panel" id="repart-panel-maturite">
+      <div class="cred-header">Répartition par maturité — portefeuille Eurobonds uniquement</div>
+      <div class="repart-maturite-note">Cette répartition ne couvre que le portefeuille Eurobonds : les prêts multilatéraux, bilatéraux et domestiques n'ont pas de maturité par instrument dans les données MAD actuelles.</div>
+      <div class="cred-single"><div id="maturite-bars"></div></div>
+
+      <div class="kpi-row kpi-4" style="margin-top:12px">
+        <div class="kpi-card orange"><div class="kpi-label">Encours Eurobonds</div><div class="kpi-value" id="kv-euro-total">7 333 <span class="kpi-unit">Mrds FCFA</span></div><div class="kpi-delta neutral">Après amortissements · 11 opérations 2014–2025</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Samourai Bond (JPY)</div><div class="kpi-value" id="kv-samourai">185 <span class="kpi-unit">Mrds</span></div><div class="kpi-delta up">1ère émission Tokyo 2025</div></div>
+        <div class="kpi-card green"><div class="kpi-label">Moody's</div><div class="kpi-value" style="font-size:17px">Ba2</div><div class="kpi-delta up">Stable · Déc 2025</div></div>
+        <div class="kpi-card green"><div class="kpi-label">S&amp;P / Fitch</div><div class="kpi-value" style="font-size:17px">BB</div><div class="kpi-delta up">Stable / Rehaussé</div></div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-header"><div><div class="card-title">Annexe C — Portefeuille Eurobonds au 31 décembre 2025</div><div class="card-sub">Total <b>mobilisé</b> 2014–2025 : 8 605,1 Mrds FCFA (cumul des levées, ≠ encours <span id="euro-enc-inline">7 333</span> Mrds après amortissements) · <span id="euro-filter-label" style="color:var(--orange)">Toutes devises</span></div></div></div>
+        <div class="card-body" style="padding:0;overflow-x:auto">
+          <table class="tbl" id="euro-table" style="font-size:10px;min-width:860px">
+            <thead><tr><th>Titre</th><th>Date</th><th>Devise</th><th>Montant</th><th>Mrds FCFA</th><th>Maturité</th><th>Coupon</th><th>Prix</th><th>YTM</th><th>Amort.</th><th>Bourse</th></tr></thead>
+            <tbody id="euro-tbody">
+              <tr><td>RCI 2028</td><td>24-févr-15</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1 Mrd</td><td>584,84</td><td>13 ans</td><td>6,375%</td><td>97,96%</td><td>6,63%</td><td>Cst 3 ans</td><td>Luxembourg</td></tr>
+              <tr><td>RCI 2033</td><td>08-juin-17</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1,25 Mrd</td><td>734,00</td><td>16 ans</td><td>6,125%</td><td>98,75%</td><td>6,25%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
+              <tr><td>RCI 2030</td><td>15-mars-18</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>850M</td><td>557,00</td><td>12 ans</td><td>5,25%</td><td>100,00%</td><td>5,25%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
+              <tr><td>RCI 2048</td><td>15-mars-18</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>850M</td><td>557,00</td><td>30 ans</td><td>6,63%</td><td>100,00%</td><td>6,63%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
+              <tr><td>RCI 2031</td><td>10-oct-19</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>1 Mrd</td><td>656,00</td><td>11,2 ans</td><td>4,875%</td><td>99,00%</td><td>5,00%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
+              <tr><td>RCI 2032 (EUR)</td><td>23-janv-24</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>1,1 Mrd</td><td>667,05</td><td>9 ans</td><td>7,625%</td><td>98,47%</td><td>7,88%</td><td>Cst 2 ans</td><td>Londres</td></tr>
+              <tr><td>RCI 2036</td><td>25-mars-25</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1,75 Mrd</td><td>1 072,56</td><td>11 ans</td><td>8,075%</td><td>97,51%</td><td>8,45%</td><td>Cst 3 ans</td><td>Londres</td></tr>
+              <tr><td>RCI 2028 (XOF)</td><td>26-mars-25</td><td><span class="tag" style="background:var(--orange-bg);color:var(--orange)">XOF</span></td><td>220 Mrds</td><td>220,00</td><td>3 ans</td><td>6,875%</td><td>98,05%</td><td>7,63%</td><td>In fine</td><td>Londres</td></tr>
+              <tr style="background:var(--gold-bg)"><td><b>Samourai 2035</b></td><td>17-juil-25</td><td><span class="tag" style="background:#EAFCE9;color:#1C7A18">JPY</span></td><td>50 Mrds JPY</td><td>191,00</td><td>10 ans</td><td>2,330%</td><td>100,00%</td><td>2,33%</td><td>In fine</td><td>Tokyo</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Annexe B — Performance Secondaire · 30/12/2025 · Bloomberg</div></div></div>
+        <div class="card-body" style="padding:0;overflow-x:auto">
+          <table class="tbl" style="font-size:10px;min-width:720px">
+            <thead><tr><th>Titre</th><th>Devise</th><th>Prix Spot</th><th>Δ 1 mois</th><th>Rendement Spot</th><th>Δ Rdt 1 mois</th><th>Spread Spot</th><th>Δ Spread 1 an</th></tr></thead>
+            <tbody>
+              <tr><td class="td-b">RCI 2028</td><td>USD</td><td>101,5</td><td>+0,2</td><td style="color:var(--green);font-weight:700">5,65%</td><td>(11 bps)</td><td>111</td><td>(149 bps)</td></tr>
+              <tr><td class="td-b">RCI 2032</td><td>USD</td><td>100,5</td><td>+0,6</td><td style="color:var(--green);font-weight:700">5,57%</td><td>(21 bps)</td><td>102</td><td>(260 bps)</td></tr>
+              <tr><td class="td-b">RCI 2033</td><td>USD</td><td>99,9</td><td>+2,3</td><td style="color:#92720A;font-weight:700">6,14%</td><td>(39 bps)</td><td>262</td><td>(144 bps)</td></tr>
+              <tr><td class="td-b">RCI 2036</td><td>USD</td><td>107,9</td><td>+2,6</td><td style="color:#92720A;font-weight:700">6,97%</td><td>(36 bps)</td><td>319</td><td>n.a.</td></tr>
+              <tr><td class="td-b">RCI 2030</td><td>EUR</td><td>100,4</td><td>+0,7</td><td style="color:var(--green);font-weight:700">5,14%</td><td>(19 bps)</td><td>268</td><td>(184 bps)</td></tr>
+              <tr><td class="td-b">RCI 2031</td><td>EUR</td><td>100,8</td><td>+1,1</td><td style="color:var(--green);font-weight:700">5,70%</td><td>(24 bps)</td><td>314</td><td>(190 bps)</td></tr>
+              <tr><td class="td-b">RCI 2040</td><td>EUR</td><td>97,8</td><td>+1,3</td><td style="color:var(--red);font-weight:700">7,11%</td><td>(15 bps)</td><td>410</td><td>(199 bps)</td></tr>
+              <tr><td class="td-b">RCI 2048</td><td>EUR</td><td>90,6</td><td>+1,5</td><td style="color:var(--red);font-weight:700">7,50%</td><td>(15 bps)</td><td>438</td><td>(188 bps)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div><!-- /repartition-dette -->
 
   <!-- ══════════════ RATIOS ══════════════ -->
   <div class="screen" id="screen-ratios">
@@ -1437,53 +1527,6 @@ async function tdbFetch(path, options){
       </div>
     </div>
   </div><!-- /ratios -->
-
-  <!-- ══════════════ EUROBONDS ══════════════ -->
-  <div class="screen" id="screen-eurobonds">
-    <div class="kpi-row kpi-4">
-      <div class="kpi-card orange"><div class="kpi-label">Encours Eurobonds</div><div class="kpi-value" id="kv-euro-total">7 333 <span class="kpi-unit">Mrds FCFA</span></div><div class="kpi-delta neutral">Après amortissements · 11 opérations 2014–2025</div></div>
-      <div class="kpi-card blue"><div class="kpi-label">Samourai Bond (JPY)</div><div class="kpi-value" id="kv-samourai">185 <span class="kpi-unit">Mrds</span></div><div class="kpi-delta up">1ère émission Tokyo 2025</div></div>
-      <div class="kpi-card green"><div class="kpi-label">Moody's</div><div class="kpi-value" style="font-size:17px">Ba2</div><div class="kpi-delta up">Stable · Déc 2025</div></div>
-      <div class="kpi-card green"><div class="kpi-label">S&amp;P / Fitch</div><div class="kpi-value" style="font-size:17px">BB</div><div class="kpi-delta up">Stable / Rehaussé</div></div>
-    </div>
-    <div class="card" style="margin-bottom:12px">
-      <div class="card-header"><div><div class="card-title">Annexe C — Portefeuille Eurobonds au 31 décembre 2025</div><div class="card-sub">Total <b>mobilisé</b> 2014–2025 : 8 605,1 Mrds FCFA (cumul des levées, ≠ encours <span id="euro-enc-inline">7 333</span> Mrds après amortissements) · <span id="euro-filter-label" style="color:var(--orange)">Toutes devises</span></div></div></div>
-      <div class="card-body" style="padding:0;overflow-x:auto">
-        <table class="tbl" id="euro-table" style="font-size:10px;min-width:860px">
-          <thead><tr><th>Titre</th><th>Date</th><th>Devise</th><th>Montant</th><th>Mrds FCFA</th><th>Maturité</th><th>Coupon</th><th>Prix</th><th>YTM</th><th>Amort.</th><th>Bourse</th></tr></thead>
-          <tbody id="euro-tbody">
-            <tr><td>RCI 2028</td><td>24-févr-15</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1 Mrd</td><td>584,84</td><td>13 ans</td><td>6,375%</td><td>97,96%</td><td>6,63%</td><td>Cst 3 ans</td><td>Luxembourg</td></tr>
-            <tr><td>RCI 2033</td><td>08-juin-17</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1,25 Mrd</td><td>734,00</td><td>16 ans</td><td>6,125%</td><td>98,75%</td><td>6,25%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-            <tr><td>RCI 2030</td><td>15-mars-18</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>850M</td><td>557,00</td><td>12 ans</td><td>5,25%</td><td>100,00%</td><td>5,25%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-            <tr><td>RCI 2048</td><td>15-mars-18</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>850M</td><td>557,00</td><td>30 ans</td><td>6,63%</td><td>100,00%</td><td>6,63%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-            <tr><td>RCI 2031</td><td>10-oct-19</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>1 Mrd</td><td>656,00</td><td>11,2 ans</td><td>4,875%</td><td>99,00%</td><td>5,00%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-            <tr><td>RCI 2032 (EUR)</td><td>23-janv-24</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>1,1 Mrd</td><td>667,05</td><td>9 ans</td><td>7,625%</td><td>98,47%</td><td>7,88%</td><td>Cst 2 ans</td><td>Londres</td></tr>
-            <tr><td>RCI 2036</td><td>25-mars-25</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1,75 Mrd</td><td>1 072,56</td><td>11 ans</td><td>8,075%</td><td>97,51%</td><td>8,45%</td><td>Cst 3 ans</td><td>Londres</td></tr>
-            <tr><td>RCI 2028 (XOF)</td><td>26-mars-25</td><td><span class="tag" style="background:var(--orange-bg);color:var(--orange)">XOF</span></td><td>220 Mrds</td><td>220,00</td><td>3 ans</td><td>6,875%</td><td>98,05%</td><td>7,63%</td><td>In fine</td><td>Londres</td></tr>
-            <tr style="background:var(--gold-bg)"><td><b>Samourai 2035</b></td><td>17-juil-25</td><td><span class="tag" style="background:#EAFCE9;color:#1C7A18">JPY</span></td><td>50 Mrds JPY</td><td>191,00</td><td>10 ans</td><td>2,330%</td><td>100,00%</td><td>2,33%</td><td>In fine</td><td>Tokyo</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-header"><div><div class="card-title">Annexe B — Performance Secondaire · 30/12/2025 · Bloomberg</div></div></div>
-      <div class="card-body" style="padding:0;overflow-x:auto">
-        <table class="tbl" style="font-size:10px;min-width:720px">
-          <thead><tr><th>Titre</th><th>Devise</th><th>Prix Spot</th><th>Δ 1 mois</th><th>Rendement Spot</th><th>Δ Rdt 1 mois</th><th>Spread Spot</th><th>Δ Spread 1 an</th></tr></thead>
-          <tbody>
-            <tr><td class="td-b">RCI 2028</td><td>USD</td><td>101,5</td><td>+0,2</td><td style="color:var(--green);font-weight:700">5,65%</td><td>(11 bps)</td><td>111</td><td>(149 bps)</td></tr>
-            <tr><td class="td-b">RCI 2032</td><td>USD</td><td>100,5</td><td>+0,6</td><td style="color:var(--green);font-weight:700">5,57%</td><td>(21 bps)</td><td>102</td><td>(260 bps)</td></tr>
-            <tr><td class="td-b">RCI 2033</td><td>USD</td><td>99,9</td><td>+2,3</td><td style="color:#92720A;font-weight:700">6,14%</td><td>(39 bps)</td><td>262</td><td>(144 bps)</td></tr>
-            <tr><td class="td-b">RCI 2036</td><td>USD</td><td>107,9</td><td>+2,6</td><td style="color:#92720A;font-weight:700">6,97%</td><td>(36 bps)</td><td>319</td><td>n.a.</td></tr>
-            <tr><td class="td-b">RCI 2030</td><td>EUR</td><td>100,4</td><td>+0,7</td><td style="color:var(--green);font-weight:700">5,14%</td><td>(19 bps)</td><td>268</td><td>(184 bps)</td></tr>
-            <tr><td class="td-b">RCI 2031</td><td>EUR</td><td>100,8</td><td>+1,1</td><td style="color:var(--green);font-weight:700">5,70%</td><td>(24 bps)</td><td>314</td><td>(190 bps)</td></tr>
-            <tr><td class="td-b">RCI 2040</td><td>EUR</td><td>97,8</td><td>+1,3</td><td style="color:var(--red);font-weight:700">7,11%</td><td>(15 bps)</td><td>410</td><td>(199 bps)</td></tr>
-            <tr><td class="td-b">RCI 2048</td><td>EUR</td><td>90,6</td><td>+1,5</td><td style="color:var(--red);font-weight:700">7,50%</td><td>(15 bps)</td><td>438</td><td>(188 bps)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div><!-- /eurobonds -->
 
   <!-- ══════════════ AFFICHAGE MAD (contenu du fichier MAD Actif) ══════════════ -->
   <div class="screen" id="screen-affichage-mad">
@@ -1839,7 +1882,7 @@ function optionLabel(key, val) {
 ════════════════════════════════════════════════════════════════ */
 const PAGE_TITLES = {
   'vue-exec':'Encours de la dette — MAD + BS',
-  'portefeuille-dette':'Portefeuille de la Dette — MAD + BS',
+  'repartition-dette':'Répartition de la Dette — MAD + BS',
   'ratios':'Indicateurs coûts et Risques — MAD + BS',
   'affichage-mad':'Affichage MAD',
   'comparaison':'Evolution — MAD',
@@ -1874,6 +1917,16 @@ function showScreen(id, el) {
   if (id === 'comparaison') { loadHistoryIndex().then(() => { renderComparisonPicker(); refreshComparison(); populateEvolRangeSelects(); renderEvolVarFilter('evolVarFilterMAD', EVOL_VAR, 'toggleEvolVarMAD'); renderEvolValeurFilter('evolValeurFilterMAD'); renderEvolDisplayFilter('evolDisplayFilterMAD'); }); }
   if (id === 'comparaison-bs') { loadBSData().then(() => buildComparisonIndicateursBS()); }
   if (id === 'admin-users') { loadUsers(); }
+}
+
+/* Onglets internes de l'écran "Répartition de la Dette" (Créanciers/Devises/
+   Instruments/Maturité/Par Bailleurs) — un seul écran, cinq panneaux. */
+function showRepartitionTab(key, el) {
+  document.querySelectorAll('.repart-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.repart-panel').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const panel = document.getElementById('repart-panel-' + key);
+  if (panel) panel.classList.add('active');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2274,6 +2327,9 @@ function refreshAll() {
   buildChartMADEncours(enc);
   buildChartMADService(enc);
   buildCreancierBars(enc);
+  buildInstrumentsBars(enc);
+  buildBailleursBars(enc);
+  buildMaturiteBars();
 }
 
 /* ─── Tableau MAD dynamique ─── */
@@ -2543,6 +2599,75 @@ function buildDeviseBars() {
   const order = ['EUR', 'XOF', 'USD', 'CNY', 'Autres'];
   const items = order.filter(k => total[k]).map(k => ({ label: k, value: total[k].value || 0 }));
   renderCreancierBars('devise-bars', items);
+}
+
+/* Répartition "Instruments" (Répartition de la Dette > Instruments) —
+   regroupe les mêmes 21 clés créancier du MAD par type d'instrument plutôt
+   que par relation créancier (vue transversale ext+int, distincte de
+   l'onglet Créanciers qui garde la séparation extérieure/intérieure). */
+function buildInstrumentsBars(enc) {
+  const g = k => enc[k] || 0;
+  const items = [
+    { label:'Prêts multilatéraux', value: g('FMI')+g('BM')+g('BAD')+g('BID')+g('AutresMulti') },
+    { label:'Prêts bilatéraux', value: g('AFD')+g('KFW')+g('EximbankChine')+g('JICA')+g('AutresBil') },
+    { label:'Titres internationaux (Eurobonds/Samourai)', value: g('Eurobonds')+g('Samourai') },
+    { label:'Titres domestiques (OAT/TPCI/BT/Sukuk/Certificats)', value: g('OAT')+g('TPCI')+g('BT')+g('Sukuk')+g('TitriseesDomestique') },
+    { label:'Autres (Commerciaux/BCEAO/Banques/RCI)', value: g('Commerciaux')+g('BCEAO')+g('BanqComm')+g('RCI') }
+  ].sort((a,b) => b.value - a.value);
+  renderCreancierBars('instruments-bars', items);
+}
+
+/* Répartition "Par Bailleurs" (Répartition de la Dette > Par Bailleurs) —
+   détail par bailleur individuel plutôt que par catégorie agrégée, limité
+   aux créanciers multilatéraux et bilatéraux (seuls bailleurs nommément
+   identifiés dans le MAD ; le reste de la dette n'a pas de bailleur unique
+   identifiable de la même façon). */
+function buildBailleursBars(enc) {
+  const g = k => enc[k] || 0;
+  const multi = [
+    { label:'FMI', value: g('FMI') },
+    { label:'Banque Mondiale', value: g('BM') },
+    { label:'BAD', value: g('BAD') },
+    { label:'BID', value: g('BID') },
+    { label:'Autres multilatéraux', value: g('AutresMulti') }
+  ].sort((a,b) => b.value - a.value);
+  const bi = [
+    { label:'AFD', value: g('AFD') },
+    { label:'KFW', value: g('KFW') },
+    { label:'Eximbank Chine', value: g('EximbankChine') },
+    { label:'JICA', value: g('JICA') },
+    { label:'Autres bilatéraux', value: g('AutresBil') }
+  ].sort((a,b) => b.value - a.value);
+  renderCreancierBars('bailleurs-multi-bars', multi);
+  renderCreancierBars('bailleurs-bi-bars', bi);
+}
+
+/* Répartition "Maturité" (Répartition de la Dette > Maturité) — PÉRIMÈTRE
+   LIMITÉ AU PORTEFEUILLE EUROBONDS : c'est la seule partie de la dette pour
+   laquelle une échéance par instrument est disponible aujourd'hui (Annexe C
+   ci-dessous). Les montants reprennent exactement ceux de l'Annexe C ; les
+   tranches sont calculées depuis l'année de maturité indiquée dans le titre
+   de chaque emprunt (ex. "RCI 2028" → échéance 2028) moins l'année en cours. */
+function buildMaturiteBars() {
+  const bonds = [
+    { annee:2028, montant:584.84 }, { annee:2033, montant:734.00 },
+    { annee:2030, montant:557.00 }, { annee:2048, montant:557.00 },
+    { annee:2031, montant:656.00 }, { annee:2032, montant:667.05 },
+    { annee:2036, montant:1072.56 }, { annee:2028, montant:220.00 },
+    { annee:2035, montant:191.00 }
+  ];
+  const nowYear = new Date().getFullYear();
+  const buckets = [
+    { label:'< 3 ans', test: y => y <= 3, value: 0 },
+    { label:'3 à 7 ans', test: y => y > 3 && y <= 7, value: 0 },
+    { label:'7 à 15 ans', test: y => y > 7 && y <= 15, value: 0 },
+    { label:'> 15 ans', test: y => y > 15, value: 0 }
+  ];
+  bonds.forEach(b => {
+    const remaining = b.annee - nowYear;
+    (buckets.find(x => x.test(remaining)) || buckets[buckets.length - 1]).value += b.montant;
+  });
+  renderCreancierBars('maturite-bars', buckets.map(b => ({ label: b.label, value: b.value })));
 }
 
 function renderCreancierBars(hostId, items) {
@@ -4818,9 +4943,9 @@ document.addEventListener('DOMContentLoaded', () => {
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
     Accueil
   </div>
-  <div class="mobile-nav-item" onclick="showScreen('portefeuille-dette',null);setMobileActive(this)">
+  <div class="mobile-nav-item" onclick="showScreen('repartition-dette',null);setMobileActive(this)">
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-2.5 3-4 5.5-4 9s1.5 6 4 9M12 3c2.5 3 4 5.5 4 9s-1.5 6-4 9" stroke-width="1.5"/></svg>
-    Portefeuille
+    Répartition
   </div>
   <div class="mobile-nav-item" onclick="showScreen('ratios',null);setMobileActive(this)">
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10" stroke-width="1.5"/></svg>

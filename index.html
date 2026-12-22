@@ -430,6 +430,20 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 .tbl th{background:var(--navy);color:#fff;padding:7px 9px;text-align:left;font-weight:600;font-size:10px;text-transform:uppercase;border:1px solid rgba(255,255,255,.12)}
 .tbl td{padding:6px 9px;border-bottom:1px solid var(--border);color:var(--dark);vertical-align:middle;font-weight:700}
 .tbl tr:nth-child(even) td{background:#F9FAFB}
+
+/* ── "NOS PRODUCTIONS" : tableau des documents par famille ── */
+.productions-cat{font-weight:800;color:var(--navy);vertical-align:middle;white-space:nowrap}
+.productions-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.btn-consulter,.btn-telecharger{display:inline-flex;align-items:center;gap:5px;border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:700;font-size:11px;padding:0}
+.btn-consulter{color:var(--green)}
+.btn-consulter:hover{text-decoration:underline}
+.btn-consulter.is-current{background:var(--green);color:#fff;border-radius:7px;padding:6px 12px;font-weight:700}
+.btn-consulter.is-current:hover{background:var(--green-light);text-decoration:none}
+.btn-telecharger{color:var(--gold)}
+.btn-telecharger:hover{text-decoration:underline}
+.productions-empty{padding:18px 9px;color:var(--gray);font-weight:600}
+.productions-empty a{color:var(--green);font-weight:700}
+.productions-footer-note{margin:14px 16px 16px;padding:12px 14px;background:var(--green-bg);color:var(--green);border-radius:8px;font-size:11.5px;font-weight:600}
 .tbl tr:hover td{background:var(--orange-bg)}
 .tbl-lg th{padding:16px 20px;font-size:13px}
 .tbl-lg td{padding:22px 20px;font-size:16px}
@@ -1216,35 +1230,35 @@ async function tdbFetch(path, options){
       <svg class="nav-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" stroke-width="2"/></svg>
     </div>
     <div class="nav-submenu" id="navsub-nos-productions">
-      <div class="nav-item nav-subitem" onclick="openFichesDetteFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('fichesDette',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M7 3h10a1 1 0 011 1v16a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" stroke-width="1.5"/><path d="M9 8h6M9 12h6M9 16h4" stroke-width="1.5"/></svg>
         Fiches de la Dette
       </div>
-      <div class="nav-item nav-subitem" onclick="openSDMTFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('sdmt',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="1.5"/><circle cx="12" cy="12" r="5" stroke-width="1.5"/><circle cx="12" cy="12" r="1.3" stroke-width="1.5"/></svg>
         SDMT
       </div>
-      <div class="nav-item nav-subitem" onclick="openAVDFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('avd',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M21 7v6h-6" stroke-width="1.5"/></svg>
         AVD
       </div>
-      <div class="nav-item nav-subitem" onclick="openBSFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('bs',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="10" width="4" height="11"/><rect x="10" y="4" width="4" height="17"/><rect x="17" y="7" width="4" height="14"/></svg>
         BS
       </div>
-      <div class="nav-item nav-subitem" onclick="openMADFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('mad',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-width="1.5"/></svg>
         MAD
       </div>
-      <div class="nav-item nav-subitem" onclick="openNSHFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('nsh',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="1.5" stroke-width="1.5"/><path d="M8 21h8M12 18v3" stroke-width="1.5"/></svg>
         NSH
       </div>
-      <div class="nav-item nav-subitem" onclick="openESGFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('esg',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="1.5"/><path d="M8 12l3 3 5-6" stroke-width="1.5"/></svg>
         ESG
       </div>
-      <div class="nav-item nav-subitem" onclick="openNotesFolder()">
+      <div class="nav-item nav-subitem" onclick="showProductionsCategory('notes',this)">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 19.5A2.5 2.5 0 006.5 22H20V4a1 1 0 00-1-1H6.5A2.5 2.5 0 004 5.5v14z" stroke-width="1.5"/></svg>
         NOTEs
       </div>
@@ -1662,6 +1676,25 @@ async function tdbFetch(path, options){
     </div>
   </div><!-- /admin-users -->
 
+  <!-- "Nos Productions" : affiche, pour la famille de documents choisie dans
+       le menu (SDMT, AVD, ESG, NSH, NOTEs, Fiches de la Dette, BS, MAD), la
+       liste des documents publiés avec liens "Consulter" et "Télécharger" —
+       alimentée par productions.json (voir renderProductionsCategory). -->
+  <div class="screen" id="screen-nos-productions">
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title" id="productionsCategoryTitle">Nos Productions</div><div class="card-sub">Documents publiés</div></div>
+      </div>
+      <div class="card-body" style="padding:0;overflow-x:auto">
+        <table class="tbl" id="productionsTable">
+          <thead><tr><th>Catégorie</th><th>Titre</th><th>Actions</th></tr></thead>
+          <tbody id="productionsTableBody"></tbody>
+        </table>
+      </div>
+      <div class="productions-footer-note">Les documents publiés sont mis à jour conformément aux obligations de diffusion et de gouvernance.</div>
+    </div>
+  </div><!-- /nos-productions -->
+
   </div><!-- /content -->
 
   <!-- PIED DE PAGE D'IMPRESSION (masqué à l'écran, visible uniquement dans le PDF) -->
@@ -1789,7 +1822,8 @@ const PAGE_TITLES = {
   'comparaison':'Evolution — MAD',
   'template-bs':'Affichage BS',
   'comparaison-bs':'Evolution — BS',
-  'admin-users':'Gestion des utilisateurs'
+  'admin-users':'Gestion des utilisateurs',
+  'nos-productions':'Nos Productions'
 };
 
 function toggleNavGroup(id, el) {
@@ -2666,6 +2700,64 @@ function openSDMTFolder() {
   });
 }
 function openHistoriqueFolder() { openSharePointFolder(SHAREPOINT_MAD_CONFIG.historyFolderUrl); }
+
+/* ═══════════════════════════════════════════════════════════════
+   "NOS PRODUCTIONS" — catalogue des documents publiés par famille
+   Alimenté par productions.json (liste tenue à jour manuellement :
+   titre + lien "Consulter" + lien "Télécharger" par document). Tant
+   qu'un document n'a pas encore de lien individuel renseigné, les
+   deux actions retombent sur le dossier SharePoint de sa famille.
+════════════════════════════════════════════════════════════════ */
+const PRODUCTIONS_CATEGORIES = {
+  fichesDette: { label: 'Fiches de la Dette', folderUrl: SHAREPOINT_MAD_CONFIG.fichesDetteFolderUrl },
+  sdmt:        { label: 'SDMT',               folderUrl: SHAREPOINT_MAD_CONFIG.sdmtFolderUrl },
+  avd:         { label: 'AVD',                folderUrl: SHAREPOINT_MAD_CONFIG.avdFolderUrl },
+  bs:          { label: 'BS',                 folderUrl: SHAREPOINT_MAD_CONFIG.bsFolderUrl },
+  mad:         { label: 'MAD',                folderUrl: SHAREPOINT_MAD_CONFIG.madFolderUrl },
+  nsh:         { label: 'NSH',                folderUrl: SHAREPOINT_MAD_CONFIG.nshFolderUrl },
+  esg:         { label: 'ESG',                folderUrl: SHAREPOINT_MAD_CONFIG.esgFolderUrl },
+  notes:       { label: 'NOTEs',              folderUrl: SHAREPOINT_MAD_CONFIG.notesFolderUrl }
+};
+let PRODUCTIONS_DATA = {};
+
+async function loadProductionsData() {
+  try {
+    const resp = await fetch('productions.json', { cache: 'no-store' });
+    if (resp.ok) PRODUCTIONS_DATA = await resp.json();
+  } catch (e) { console.warn('⚠ productions.json indisponible.', e); }
+}
+loadProductionsData();
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+function showProductionsCategory(key, el) {
+  showScreen('nos-productions', el);
+  renderProductionsCategory(key);
+}
+
+function renderProductionsCategory(key) {
+  const cat = PRODUCTIONS_CATEGORIES[key];
+  if (!cat) return;
+  document.getElementById('productionsCategoryTitle').textContent = cat.label;
+  const docs = PRODUCTIONS_DATA[key] || [];
+  const tbody = document.getElementById('productionsTableBody');
+  if (!docs.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="productions-empty">Aucun document répertorié pour le moment ici — <a href="#" onclick="openSharePointFolder('${cat.folderUrl}');return false;">consulter le dossier SharePoint ${escapeHtml(cat.label)}</a>.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = docs.map((d, i) => {
+    const consulterUrl = d.consulter || cat.folderUrl;
+    const telechargerUrl = d.telecharger || cat.folderUrl;
+    const catCell = i === 0 ? `<td class="productions-cat" rowspan="${docs.length}">${escapeHtml(cat.label)}</td>` : '';
+    const consultClass = d.actuel ? 'btn-consulter is-current' : 'btn-consulter';
+    return `<tr>${catCell}<td>${escapeHtml(d.titre)}</td><td class="productions-actions">`
+      + `<button type="button" class="${consultClass}" onclick="window.open('${consulterUrl}','_blank','noopener,noreferrer')">↗ Consulter</button>`
+      + `<button type="button" class="btn-telecharger" onclick="window.open('${telechargerUrl}','_blank','noopener,noreferrer')">⬇ Télécharger</button>`
+      + `</td></tr>`;
+  }).join('');
+}
 
 /* Télécharge l'onglet actuellement affiché en PDF via l'impression native du navigateur
    (aucune dépendance externe requise — cohérent avec la CSP qui bloque les scripts tiers).

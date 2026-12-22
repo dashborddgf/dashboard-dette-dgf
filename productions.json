@@ -1,0 +1,16 @@
+{
+  "_lisezmoi": "Liste des documents affichés dans Nos Productions, par famille. Chaque document : { \"titre\": ..., \"consulter\": \"<lien SharePoint à ouvrir pour consultation>\", \"telecharger\": \"<lien SharePoint de téléchargement direct>\", \"actuel\": true/false (true = version en vigueur, affichée en bouton vert plein) }. Si \"consulter\" ou \"telecharger\" est absent ou vide, le bouton ouvre le dossier SharePoint de la famille à la place. Fichier maintenu à la main — ajouter une ligne par nouveau document publié.",
+  "fichesDette": [],
+  "sdmt": [
+    { "titre": "Rapport SDMT 2026-2030", "consulter": "", "telecharger": "", "actuel": true },
+    { "titre": "Sdmt 2025-2029 provisoire", "consulter": "", "telecharger": "", "actuel": false },
+    { "titre": "Sdmt 2024-2028 actualisation janvier 2025", "consulter": "", "telecharger": "", "actuel": false },
+    { "titre": "Sdmt 2022-2026 actualisation octobre 2023", "consulter": "", "telecharger": "", "actuel": false }
+  ],
+  "avd": [],
+  "bs": [],
+  "mad": [],
+  "nsh": [],
+  "esg": [],
+  "notes": []
+}

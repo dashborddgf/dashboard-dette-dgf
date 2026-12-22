@@ -2736,7 +2736,11 @@ const PRODUCTIONS_CATEGORIES = {
   sdmt:        { label: 'SDMT',               folderUrl: SHAREPOINT_MAD_CONFIG.sdmtFolderUrl },
   avd:         { label: 'AVD',                folderUrl: SHAREPOINT_MAD_CONFIG.avdFolderUrl },
   bs:          { label: 'BS',                 folderUrl: SHAREPOINT_MAD_CONFIG.bsFolderUrl },
-  mad:         { label: 'MAD',                folderUrl: SHAREPOINT_MAD_CONFIG.madFolderUrl },
+  // Pas de folderUrl pour MAD : contrairement aux autres familles, il n'existe
+  // pas encore de dossier SharePoint "Nos Productions/MAD" distinct du dossier
+  // d'ingestion "MAD Actifs" (qui alimente les données du tableau de bord) —
+  // tant que ce dossier dédié n'existe pas, on ne doit surtout pas y renvoyer.
+  mad:         { label: 'MAD',                folderUrl: null },
   nsh:         { label: 'NSH',                folderUrl: SHAREPOINT_MAD_CONFIG.nshFolderUrl },
   esg:         { label: 'ESG',                folderUrl: SHAREPOINT_MAD_CONFIG.esgFolderUrl },
   notes:       { label: 'NOTEs',              folderUrl: SHAREPOINT_MAD_CONFIG.notesFolderUrl }
@@ -2791,12 +2795,16 @@ function renderProductionsCategory(key) {
     const td = document.createElement('td');
     td.colSpan = 3;
     td.className = 'productions-empty';
-    td.append('Aucun document répertorié pour le moment ici — ');
-    const a = document.createElement('a');
-    a.href = '#';
-    a.textContent = 'consulter le dossier SharePoint ' + cat.label;
-    a.onclick = (e) => { e.preventDefault(); openSharePointFolder(cat.folderUrl); };
-    td.append(a, '.');
+    if (cat.folderUrl) {
+      td.append('Aucun document répertorié pour le moment ici — ');
+      const a = document.createElement('a');
+      a.href = '#';
+      a.textContent = 'consulter le dossier SharePoint ' + cat.label;
+      a.onclick = (e) => { e.preventDefault(); openSharePointFolder(cat.folderUrl); };
+      td.append(a, '.');
+    } else {
+      td.textContent = 'Aucun document répertorié pour le moment.';
+    }
     tr.appendChild(td);
     tbody.appendChild(tr);
     return;

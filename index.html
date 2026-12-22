@@ -2811,7 +2811,6 @@ function renderProductionsCategory(key) {
   }
 
   docs.forEach((d, i) => {
-    const consulterUrl = d.consulter || cat.folderUrl;
     const telechargerUrl = d.telecharger || cat.folderUrl;
     const tr = document.createElement('tr');
 
@@ -2833,7 +2832,14 @@ function renderProductionsCategory(key) {
     consultBtn.type = 'button';
     consultBtn.className = d.actuel ? 'btn-consulter is-current' : 'btn-consulter';
     consultBtn.textContent = '↗ Consulter';
-    consultBtn.onclick = () => openDocViewer(consulterUrl, d.titre);
+    // Tant qu'un document n'a pas son propre lien "Intégrer" (d.consulter),
+    // on n'essaie pas de l'afficher en iframe — ça échoue systématiquement
+    // avec un lien de dossier classique (SharePoint le refuse toujours) —
+    // on ouvre directement le dossier dans un nouvel onglet à la place.
+    consultBtn.onclick = () => {
+      if (d.consulter) openDocViewer(d.consulter, d.titre);
+      else openSharePointFolder(cat.folderUrl);
+    };
     const dlBtn = document.createElement('button');
     dlBtn.type = 'button';
     dlBtn.className = 'btn-telecharger';

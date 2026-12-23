@@ -1,37 +1,133 @@
 {
   "_lisezmoi": "Liste des documents affichés dans Nos Productions, par famille. Chaque document : { \"titre\": ..., \"consulter\": \"<lien>\", \"telecharger\": \"<lien SharePoint de téléchargement direct>\", \"actuel\": true/false (true = version en vigueur, affichée en bouton vert plein) }. IMPORTANT pour \"consulter\" : le document s'ouvre dans une fenêtre intégrée au dashboard (iframe), pas dans un nouvel onglet — pour que SharePoint accepte de s'afficher ainsi, le lien doit être celui obtenu via le document > bouton Partager > Intégrer (il contient '...action=embedview' ou un iframe embed), PAS le lien de partage ou de dossier classique (celui-ci refuse de s'afficher en iframe et la zone reste blanche ; l'utilisateur garde alors le bouton 'Ouvrir dans un nouvel onglet'). Si 'consulter' ou 'telecharger' est absent ou vide, le bouton ouvre le dossier SharePoint de la famille à la place. Depuis le 23/12/2026 : un flow Power Automate par dossier SharePoint ('quand un fichier est créé') peut ajouter automatiquement une ligne ici via une issue GitHub 'PRODUCTIONS-UPDATE' (workflow maj-productions-via-issue.yml) — ces lignes arrivent avec consulter/telecharger vides et actuel:false, à compléter à la main. Titres vérifiés sur le vrai SharePoint DGF-GestionDette le 22/12/2026 ; famille MAD (dossier \"Nos Productions/MADs\", distinct du dossier d'ingestion MAD Actif) vérifiée le 23/12/2026 — archive mensuelle, aucun fichier ne s'est détaché comme 'version en vigueur' donc actuel:false partout pour l'instant.",
   "fichesDette": [
-    { "titre": "Fiche_indicateurs_clés_dette_publique_juin_2026.pdf", "consulter": "", "telecharger": "", "actuel": true }
+    {
+      "titre": "Fiche_indicateurs_clés_dette_publique_juin_2026.pdf",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": true
+    }
   ],
   "sdmt": [
-    { "titre": "KM-Rapport SDMT 2026-2030 _ Juin 2026.pdf", "consulter": "", "telecharger": "", "actuel": true }
+    {
+      "titre": "KM-Rapport SDMT 2026-2030 _ Juin 2026.pdf",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": true
+    }
   ],
   "avd": [
-    { "titre": "KM-Rapport AVD_ Juin 2026.pdf", "consulter": "", "telecharger": "", "actuel": true }
+    {
+      "titre": "KM-Rapport AVD_ Juin 2026.pdf",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": true
+    }
   ],
   "bs": [
-    { "titre": "BS.pdf", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "BS1T26.xlsx", "consulter": "", "telecharger": "", "actuel": false }
+    {
+      "titre": "BS.pdf",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "BS1T26.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    }
   ],
   "mad": [
-    { "titre": "MAD0126.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0226.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0326.XLSx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0426.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0526.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0626.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0726.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0826.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD0926.xlsx", "consulter": "", "telecharger": "", "actuel": false },
-    { "titre": "MAD1026.xlsx", "consulter": "", "telecharger": "", "actuel": false }
+    {
+      "titre": "MAD0126.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0226.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0326.XLSx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0426.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0526.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0626.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0726.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0826.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0926.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD1026.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    },
+    {
+      "titre": "MAD0726_old.xlsx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": false
+    }
   ],
   "nsh": [
-    { "titre": "NSH Marches.pptx", "consulter": "", "telecharger": "", "actuel": true }
+    {
+      "titre": "NSH Marches.pptx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": true
+    }
   ],
   "esg": [
-    { "titre": "BILAN_ACTIVITES_2025_PLAN_ACTION_2026_ESG_v3 20042026_ok-Validé.docx", "consulter": "", "telecharger": "", "actuel": true }
+    {
+      "titre": "BILAN_ACTIVITES_2025_PLAN_ACTION_2026_ESG_v3 20042026_ok-Validé.docx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": true
+    }
   ],
   "notes": [
-    { "titre": "Note REMTP-Thème 2_Vf-19-10-2026.docx", "consulter": "", "telecharger": "", "actuel": true }
+    {
+      "titre": "Note REMTP-Thème 2_Vf-19-10-2026.docx",
+      "consulter": "",
+      "telecharger": "",
+      "actuel": true
+    }
   ]
 }

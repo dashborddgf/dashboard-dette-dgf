@@ -1,0 +1,82 @@
+name: MAJ productions.json via issue
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  update:
+    # Sécurité : ne réagir qu'aux issues "PRODUCTIONS-UPDATE" créées par le propriétaire du dépôt
+    if: >
+      startsWith(github.event.issue.title, 'PRODUCTIONS-UPDATE') &&
+      github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Extraire et valider le JSON du corps de l'issue
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$BODY" > /tmp/body.json
+          python3 -c "import json; json.load(open('/tmp/body.json'))"
+
+      - name: Ajouter le document à productions.json (sans doublon)
+        id: add
+        run: |
+          FAMILLE=$(jq -r '.famille // empty' /tmp/body.json)
+          TITRE=$(jq -r '.titre // empty' /tmp/body.json)
+          VALID_KEYS="fichesDette sdmt avd bs mad nsh esg notes"
+
+          if [ -z "$FAMILLE" ] || [ -z "$TITRE" ]; then
+            echo "::error::Corps d'issue invalide — 'famille' et 'titre' sont requis (reçu famille='$FAMILLE' titre='$TITRE')."
+            exit 1
+          fi
+          if ! printf ' %s ' "$VALID_KEYS" | grep -q " $FAMILLE "; then
+            echo "::error::Famille inconnue : '$FAMILLE' (attendu : $VALID_KEYS)."
+            exit 1
+          fi
+
+          jq --arg fam "$FAMILLE" --arg titre "$TITRE" '
+            (.[$fam] // []) as $arr
+            | if ($arr | any(.titre == $titre)) then .
+              else .[$fam] = ($arr + [{titre: $titre, consulter: "", telecharger: "", actuel: false}])
+              end
+          ' productions.json > /tmp/productions_new.json
+          jq empty /tmp/productions_new.json
+
+          if diff -q productions.json /tmp/productions_new.json > /dev/null; then
+            echo "deja_present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deja_present=false" >> "$GITHUB_OUTPUT"
+            cp /tmp/productions_new.json productions.json
+          fi
+          echo "famille=$FAMILLE" >> "$GITHUB_OUTPUT"
+          echo "titre=$TITRE" >> "$GITHUB_OUTPUT"
+
+      - name: Commiter productions.json
+        if: steps.add.outputs.deja_present == 'false'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add productions.json
+          git commit -m "MAJ auto productions.json (${{ steps.add.outputs.famille }}) via Power Automate - $(date -u +%FT%TZ)"
+          git push
+
+      - name: Fermer l'issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ steps.add.outputs.deja_present }}" = "true" ]; then
+            MSG="ℹ️ \`${{ steps.add.outputs.titre }}\` figurait déjà dans la famille \`${{ steps.add.outputs.famille }}\` — aucun doublon ajouté."
+          else
+            MSG="✅ \`${{ steps.add.outputs.titre }}\` ajouté à la famille \`${{ steps.add.outputs.famille }}\` dans Nos Productions. Pense à renseigner 'consulter'/'telecharger' et 'actuel' si besoin (fichier productions.json)."
+          fi
+          gh issue close ${{ github.event.issue.number }} \
+            --repo ${{ github.repository }} \
+            --comment "$MSG"

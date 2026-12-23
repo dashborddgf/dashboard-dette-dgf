@@ -112,5 +112,11 @@
     "madName": "MAD0726",
     "periode": "Juillet 2026",
     "file": "history/data_2026-07.json"
+  },
+  {
+    "id": "data_2026-08",
+    "madName": "MAD0826",
+    "periode": "Août 2026",
+    "file": "history/data_2026-08.json"
   }
 ]

@@ -576,6 +576,13 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 .cred-single{border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;background:var(--white);padding:28px 32px}
 .repart-maturite-note{background:var(--orange-bg);color:var(--orange);font-size:11.5px;font-weight:600;padding:10px 14px;border-radius:8px;margin:12px 0}
 
+/* Filtre unifié Vue d'ensemble (#filterBar-vueensemble) : les 3 groupes de
+   pilules n'ont pas tous d'effet sur tous les écrans du groupe (Encours /
+   Indicateur coût et Risque / Répartition de la Dette) — le groupe sans
+   effet sur l'écran actif est grisé et non cliquable plutôt que masqué,
+   pour que la barre reste visuellement identique partout. */
+.ve-filter-disabled{opacity:.4;filter:grayscale(1);pointer-events:none}
+
 
 /* PROGRESS */
 .pb-wrap{flex:1;background:var(--border);border-radius:4px;height:5px;overflow:hidden}
@@ -2814,13 +2821,29 @@ function renderVeColonnesFilter() {
 function toggleVeColonne(key) { VE_COLONNES[key] = !VE_COLONNES[key]; renderVeColonnesFilter(); refreshVueEnsembleColonnes(getFilteredEncours()); }
 
 /* Affiche la barre de filtre sur Encours/Indicateurs/Répartition uniquement,
-   et (re)rend ses pilules — appelé depuis showScreen(). */
+   et (re)rend ses pilules — appelé depuis showScreen(). Grise (et rend non
+   cliquable) les groupes de pilules sans effet sur l'écran actif : Stock
+   Dette/Service/Tirages n'agit que sur Encours ; Graphiques-Tableau et
+   Nominale/%PIB n'agissent que sur Répartition de la Dette ; aucun des 3
+   groupes n'a d'effet sur Indicateur coût et Risque (écran basé sur les
+   ratios BS, pas sur les mêmes données). */
+function setVeGroupEnabled(hostId, enabled) {
+  const host = document.getElementById(hostId);
+  if (!host) return;
+  host.classList.toggle('ve-filter-disabled', !enabled);
+  host.title = enabled ? '' : 'Ces filtres ne s\'appliquent pas à cet écran';
+}
+
 function syncFilterBarVueEnsemble(id) {
   const bar = document.getElementById('filterBar-vueensemble');
   if (!bar) return;
   const show = (id === 'vue-exec' || id === 'ratios' || id === 'repartition-dette');
   bar.style.display = show ? '' : 'none';
-  if (show) { renderVeDisplayFilter(); renderVeValeurFilter(); renderVeColonnesFilter(); }
+  if (!show) return;
+  renderVeDisplayFilter(); renderVeValeurFilter(); renderVeColonnesFilter();
+  setVeGroupEnabled('veDisplayFilter', id === 'repartition-dette');
+  setVeGroupEnabled('veValeurFilter', id === 'repartition-dette');
+  setVeGroupEnabled('veColonnesFilter', id === 'vue-exec');
 }
 
 /* Recalcule les 5 panneaux de Répartition de la Dette avec les données déjà

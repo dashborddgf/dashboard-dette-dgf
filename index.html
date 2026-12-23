@@ -1527,20 +1527,12 @@ async function tdbFetch(path, options){
         <div class="kpi-card green"><div class="kpi-label">S&amp;P / Fitch</div><div class="kpi-value" style="font-size:17px">BB</div><div class="kpi-delta up">Stable / Rehaussé</div></div>
       </div>
       <div class="card" style="margin-bottom:12px">
-        <div class="card-header"><div><div class="card-title">Annexe C — Portefeuille Eurobonds au 31 décembre 2025</div><div class="card-sub">Total <b>mobilisé</b> 2014–2025 : 8 605,1 Mrds FCFA (cumul des levées, ≠ encours <span id="euro-enc-inline">7 333</span> Mrds après amortissements) · <span id="euro-filter-label" style="color:var(--orange)">Toutes devises</span></div></div></div>
+        <div class="card-header"><div><div class="card-title">Annexe C — Portefeuille Eurobonds <span id="euro-table-period">au 31 décembre 2025</span></div><div class="card-sub">Total <b>mobilisé</b> 2014–2025 : 8 605,1 Mrds FCFA (cumul des levées, ≠ encours <span id="euro-enc-inline">7 333</span> Mrds après amortissements) · <span id="euro-filter-label" style="color:var(--orange)">Toutes devises</span></div></div></div>
         <div class="card-body" style="padding:0;overflow-x:auto">
           <table class="tbl" id="euro-table" style="font-size:10px;min-width:860px">
             <thead><tr><th>Titre</th><th>Date</th><th>Devise</th><th>Montant</th><th>Mrds FCFA</th><th>Maturité</th><th>Coupon</th><th>Prix</th><th>YTM</th><th>Amort.</th><th>Bourse</th></tr></thead>
             <tbody id="euro-tbody">
-              <tr><td>RCI 2028</td><td>24-févr-15</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1 Mrd</td><td>584,84</td><td>13 ans</td><td>6,375%</td><td>97,96%</td><td>6,63%</td><td>Cst 3 ans</td><td>Luxembourg</td></tr>
-              <tr><td>RCI 2033</td><td>08-juin-17</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1,25 Mrd</td><td>734,00</td><td>16 ans</td><td>6,125%</td><td>98,75%</td><td>6,25%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-              <tr><td>RCI 2030</td><td>15-mars-18</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>850M</td><td>557,00</td><td>12 ans</td><td>5,25%</td><td>100,00%</td><td>5,25%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-              <tr><td>RCI 2048</td><td>15-mars-18</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>850M</td><td>557,00</td><td>30 ans</td><td>6,63%</td><td>100,00%</td><td>6,63%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-              <tr><td>RCI 2031</td><td>10-oct-19</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>1 Mrd</td><td>656,00</td><td>11,2 ans</td><td>4,875%</td><td>99,00%</td><td>5,00%</td><td>Cst 3 ans</td><td>Dublin</td></tr>
-              <tr><td>RCI 2032 (EUR)</td><td>23-janv-24</td><td><span class="tag" style="background:var(--green-bg);color:var(--green)">EUR</span></td><td>1,1 Mrd</td><td>667,05</td><td>9 ans</td><td>7,625%</td><td>98,47%</td><td>7,88%</td><td>Cst 2 ans</td><td>Londres</td></tr>
-              <tr><td>RCI 2036</td><td>25-mars-25</td><td><span class="tag" style="background:#E5F7F7;color:#0F7679">USD</span></td><td>1,75 Mrd</td><td>1 072,56</td><td>11 ans</td><td>8,075%</td><td>97,51%</td><td>8,45%</td><td>Cst 3 ans</td><td>Londres</td></tr>
-              <tr><td>RCI 2028 (XOF)</td><td>26-mars-25</td><td><span class="tag" style="background:var(--orange-bg);color:var(--orange)">XOF</span></td><td>220 Mrds</td><td>220,00</td><td>3 ans</td><td>6,875%</td><td>98,05%</td><td>7,63%</td><td>In fine</td><td>Londres</td></tr>
-              <tr style="background:var(--gold-bg)"><td><b>Samourai 2035</b></td><td>17-juil-25</td><td><span class="tag" style="background:#EAFCE9;color:#1C7A18">JPY</span></td><td>50 Mrds JPY</td><td>191,00</td><td>10 ans</td><td>2,330%</td><td>100,00%</td><td>2,33%</td><td>In fine</td><td>Tokyo</td></tr>
+              <!-- rendu dynamiquement par renderEuroTable(), mis à l'échelle de l'encours Eurobonds/Samourai du MAD en cours -->
             </tbody>
           </table>
         </div>
@@ -2379,6 +2371,7 @@ function refreshAll() {
   buildInstrumentsBars(enc);
   buildBailleursBars(enc);
   buildMaturiteBars();
+  renderEuroTable();
 }
 
 /* ─── Tableau MAD dynamique ─── */
@@ -2692,14 +2685,65 @@ function buildBailleursBars(enc) {
    ci-dessous). Les montants reprennent exactement ceux de l'Annexe C ; les
    tranches sont calculées depuis l'année de maturité indiquée dans le titre
    de chaque emprunt (ex. "RCI 2028" → échéance 2028) moins l'année en cours. */
+/* Portefeuille Eurobonds/Samourai de référence (Annexe C) — titre, devise,
+   coupon, prix, YTM, bourse sont des caractéristiques fixes de chaque
+   émission (ne dépendent d'aucun MAD/BS, et ne peuvent pas en dépendre :
+   aucune de ces données n'existe dans le MAD/BS actuel par instrument).
+   Seul "montantBase" (Mrds FCFA) est mis à l'échelle de l'encours
+   Eurobonds/Samourai réellement publié par le MAD en cours (cf.
+   euroScaleFactors) pour que ce tableau et la répartition par maturité
+   restent cohérents quand on change de MAD (actif ou archivé) — plutôt
+   que de rester figés sur la photo du 31 décembre 2025. */
+const EUROBONDS_PORTFOLIO = [
+  { titre:'RCI 2028', date:'24-févr-15', devise:'USD', montantNatif:'1 Mrd', montantBase:584.84, annee:2028, maturite:'13 ans', coupon:'6,375%', prix:'97,96%', ytm:'6,63%', amort:'Cst 3 ans', bourse:'Luxembourg' },
+  { titre:'RCI 2033', date:'08-juin-17', devise:'USD', montantNatif:'1,25 Mrd', montantBase:734.00, annee:2033, maturite:'16 ans', coupon:'6,125%', prix:'98,75%', ytm:'6,25%', amort:'Cst 3 ans', bourse:'Dublin' },
+  { titre:'RCI 2030', date:'15-mars-18', devise:'EUR', montantNatif:'850M', montantBase:557.00, annee:2030, maturite:'12 ans', coupon:'5,25%', prix:'100,00%', ytm:'5,25%', amort:'Cst 3 ans', bourse:'Dublin' },
+  { titre:'RCI 2048', date:'15-mars-18', devise:'EUR', montantNatif:'850M', montantBase:557.00, annee:2048, maturite:'30 ans', coupon:'6,63%', prix:'100,00%', ytm:'6,63%', amort:'Cst 3 ans', bourse:'Dublin' },
+  { titre:'RCI 2031', date:'10-oct-19', devise:'EUR', montantNatif:'1 Mrd', montantBase:656.00, annee:2031, maturite:'11,2 ans', coupon:'4,875%', prix:'99,00%', ytm:'5,00%', amort:'Cst 3 ans', bourse:'Dublin' },
+  { titre:'RCI 2032 (EUR)', date:'23-janv-24', devise:'EUR', montantNatif:'1,1 Mrd', montantBase:667.05, annee:2032, maturite:'9 ans', coupon:'7,625%', prix:'98,47%', ytm:'7,88%', amort:'Cst 2 ans', bourse:'Londres' },
+  { titre:'RCI 2036', date:'25-mars-25', devise:'USD', montantNatif:'1,75 Mrd', montantBase:1072.56, annee:2036, maturite:'11 ans', coupon:'8,075%', prix:'97,51%', ytm:'8,45%', amort:'Cst 3 ans', bourse:'Londres' },
+  { titre:'RCI 2028 (XOF)', date:'26-mars-25', devise:'XOF', montantNatif:'220 Mrds', montantBase:220.00, annee:2028, maturite:'3 ans', coupon:'6,875%', prix:'98,05%', ytm:'7,63%', amort:'In fine', bourse:'Londres' },
+  { titre:'Samourai 2035', date:'17-juil-25', devise:'JPY', montantNatif:'50 Mrds JPY', montantBase:191.00, annee:2035, maturite:'10 ans', coupon:'2,330%', prix:'100,00%', ytm:'2,33%', amort:'In fine', bourse:'Tokyo', samourai:true }
+];
+
+const EURO_DEVISE_TAG = {
+  USD: 'background:#E5F7F7;color:#0F7679', EUR: 'background:var(--green-bg);color:var(--green)',
+  XOF: 'background:var(--orange-bg);color:var(--orange)', JPY: 'background:#EAFCE9;color:#1C7A18'
+};
+
+function euroScaleFactors() {
+  const e = madView().encours || {};
+  const baseEuro = EUROBONDS_PORTFOLIO.filter(b => !b.samourai).reduce((a,b) => a + b.montantBase, 0);
+  const baseSamourai = EUROBONDS_PORTFOLIO.filter(b => b.samourai).reduce((a,b) => a + b.montantBase, 0);
+  return {
+    euro: baseEuro ? (e.Eurobonds || 0) / baseEuro : 1,
+    samourai: baseSamourai ? (e.Samourai || 0) / baseSamourai : 1
+  };
+}
+
+function euroScaledMontant(b, factors) { return b.montantBase * (b.samourai ? factors.samourai : factors.euro); }
+
+function renderEuroTable() {
+  const host = document.getElementById('euro-tbody');
+  if (!host) return;
+  const factors = euroScaleFactors();
+  host.innerHTML = EUROBONDS_PORTFOLIO.map(b => {
+    const tag = '<span class="tag" style="' + (EURO_DEVISE_TAG[b.devise] || '') + '">' + b.devise + '</span>';
+    const rowStyle = b.samourai ? ' style="background:var(--gold-bg)"' : '';
+    const titreCell = b.samourai ? '<b>' + b.titre + '</b>' : b.titre;
+    return '<tr' + rowStyle + '><td>' + titreCell + '</td><td>' + b.date + '</td><td>' + tag + '</td><td>' + b.montantNatif + '</td><td>' +
+      fmt(euroScaledMontant(b, factors)) + '</td><td>' + b.maturite + '</td><td>' + b.coupon + '</td><td>' + b.prix + '</td><td>' + b.ytm + '</td><td>' + b.amort + '</td><td>' + b.bourse + '</td></tr>';
+  }).join('');
+
+  const periodeEl = document.getElementById('euro-table-period');
+  const periode = (MAD_VIEW && MAD_VIEW.meta && MAD_VIEW.meta.periode) || MAD_META.periode || '';
+  if (periodeEl) periodeEl.textContent = periode ? ('— ' + periode) : '';
+
+  filterEuroTable();
+}
+
 function buildMaturiteBars() {
-  const bonds = [
-    { annee:2028, montant:584.84 }, { annee:2033, montant:734.00 },
-    { annee:2030, montant:557.00 }, { annee:2048, montant:557.00 },
-    { annee:2031, montant:656.00 }, { annee:2032, montant:667.05 },
-    { annee:2036, montant:1072.56 }, { annee:2028, montant:220.00 },
-    { annee:2035, montant:191.00 }
-  ];
+  const factors = euroScaleFactors();
   const nowYear = new Date().getFullYear();
   const buckets = [
     { label:'< 3 ans', test: y => y <= 3, value: 0 },
@@ -2707,9 +2751,9 @@ function buildMaturiteBars() {
     { label:'7 à 15 ans', test: y => y > 7 && y <= 15, value: 0 },
     { label:'> 15 ans', test: y => y > 15, value: 0 }
   ];
-  bonds.forEach(b => {
+  EUROBONDS_PORTFOLIO.forEach(b => {
     const remaining = b.annee - nowYear;
-    (buckets.find(x => x.test(remaining)) || buckets[buckets.length - 1]).value += b.montant;
+    (buckets.find(x => x.test(remaining)) || buckets[buckets.length - 1]).value += euroScaledMontant(b, factors);
   });
   renderCreancierBars('maturite-bars', buckets.map(b => ({ label: b.label, value: b.value })));
 }
@@ -2788,6 +2832,7 @@ function refreshRepartitionDette() {
   buildInstrumentsBars(enc);
   buildBailleursBars(enc);
   buildMaturiteBars();
+  renderEuroTable();
 }
 
 function renderCreancierBars(hostId, items) {

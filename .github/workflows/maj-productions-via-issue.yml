@@ -8,6 +8,15 @@ permissions:
   contents: write
   issues: write
 
+# Sérialise les exécutions : un dépôt groupé de plusieurs fichiers (ex. sync
+# d'un dossier entier) crée plusieurs issues en même temps, chacune lançant
+# ce workflow — sans ceci, ils tournent en parallèle et se marchent dessus
+# au moment du git push (le premier réussit, les autres échouent et leur
+# issue reste ouverte, non traitée).
+concurrency:
+  group: productions-json-update
+  cancel-in-progress: false
+
 jobs:
   update:
     # Sécurité : ne réagir qu'aux issues "PRODUCTIONS-UPDATE" créées par le propriétaire du dépôt
@@ -20,6 +29,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extraire et valider le JSON du corps de l'issue
+        id: validate
         env:
           BODY: ${{ github.event.issue.body }}
         run: |
@@ -28,6 +38,7 @@ jobs:
 
       - name: Ajouter le document à productions.json (sans doublon)
         id: add
+        if: steps.validate.outcome == 'success'
         run: |
           FAMILLE=$(jq -r '.famille // empty' /tmp/body.json)
           TITRE=$(jq -r '.titre // empty' /tmp/body.json)
@@ -60,6 +71,7 @@ jobs:
           echo "titre=$TITRE" >> "$GITHUB_OUTPUT"
 
       - name: Commiter productions.json
+        id: commit
         if: steps.add.outputs.deja_present == 'false'
         run: |
           git config user.name  "github-actions[bot]"
@@ -69,10 +81,19 @@ jobs:
           git push
 
       - name: Fermer l'issue
+        # Toujours exécuté, même si une étape précédente a échoué — pour
+        # qu'aucune issue ne reste bloquée ouverte sans explication.
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ steps.add.outputs.deja_present }}" = "true" ]; then
+          if [ "${{ steps.validate.outcome }}" != "success" ]; then
+            MSG="❌ Corps d'issue invalide (JSON illisible) — issue fermée sans modification de productions.json."
+          elif [ "${{ steps.add.outcome }}" = "failure" ]; then
+            MSG="❌ Famille ou titre manquant/invalide — voir les logs du workflow. Issue fermée sans modification."
+          elif [ "${{ steps.commit.outcome }}" = "failure" ]; then
+            MSG="⚠️ Échec technique lors de l'enregistrement — redépose le fichier ou signale-le pour vérifier productions.json manuellement."
+          elif [ "${{ steps.add.outputs.deja_present }}" = "true" ]; then
             MSG="ℹ️ \`${{ steps.add.outputs.titre }}\` figurait déjà dans la famille \`${{ steps.add.outputs.famille }}\` — aucun doublon ajouté."
           else
             MSG="✅ \`${{ steps.add.outputs.titre }}\` ajouté à la famille \`${{ steps.add.outputs.famille }}\` dans Nos Productions. Pense à renseigner 'consulter'/'telecharger' et 'actuel' si besoin (fichier productions.json)."

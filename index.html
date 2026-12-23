@@ -530,10 +530,10 @@ body{font-family:'Montserrat','Segoe UI',system-ui,sans-serif;background:#EEF0F4
 .enc-box-tag.orange{background:var(--orange-bg);color:var(--orange)}
 @media (max-width:900px){.enc-grid-3{grid-template-columns:repeat(2,1fr)}}
 
-/* Écran "Encours de la dette publique" (Vue d'Ensemble) — occupe tout
-   l'espace vertical disponible plutôt que de laisser le bas de page vide ;
-   cases agrandies en conséquence. */
-.enc-wrap{min-height:calc(100vh - 260px);display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:1100px;margin:0 auto;width:100%}
+/* Écran "Encours" (Vue d'Ensemble) — 3 blocs empilés (Stock Dette/Service
+   courant payé/Tirages et mobilisations d'emprunts, cf. filtre unifié) ;
+   cases agrandies par rapport au style .enc-grid de base. */
+.enc-wrap{display:flex;flex-direction:column;gap:14px;max-width:1100px;margin:0 auto;width:100%}
 .enc-wrap .enc-header{font-size:16px;padding:14px 20px}
 .enc-wrap .enc-grid{padding:22px;gap:16px}
 .enc-wrap .enc-box{padding:22px 14px;gap:10px}

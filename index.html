@@ -1202,24 +1202,9 @@ async function tdbFetch(path, options){
     </div>
   </div>
 
-  <div class="nav-group" id="navgroup-mad" data-nav-key="mad">
-    <div class="nav-item nav-group-toggle" onclick="toggleNavGroup('mad',this)">
-      <span class="nav-item-main">
-        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" stroke-width="1.5"/></svg>
-        MAD
-      </span>
-      <svg class="nav-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" stroke-width="2"/></svg>
-    </div>
-    <div class="nav-submenu" id="navsub-mad">
-      <div class="nav-item nav-subitem" onclick="showScreen('affichage-mad',this)">
-        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1" stroke-width="1.5"/><path d="M3 9h18M9 9v11" stroke-width="1.5"/></svg>
-        Affichage MAD
-      </div>
-      <div class="nav-item nav-subitem" onclick="showScreen('comparaison',this)">
-        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M21 7v6h-6" stroke-width="1.5"/></svg>
-        Evolution MAD
-      </div>
-    </div>
+  <div class="nav-item" data-nav-key="comparaison" onclick="showScreen('comparaison',this)">
+    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M21 7v6h-6" stroke-width="1.5"/></svg>
+    Evolution
   </div>
   <div class="nav-group" id="navgroup-evolution" data-nav-key="evolution">
     <div class="nav-item nav-group-toggle" onclick="toggleNavGroup('evolution',this)">

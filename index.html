@@ -2882,7 +2882,11 @@ const SHAREPOINT_MAD_CONFIG = {
   fichesDetteFolderUrl: 'https://directiongledesfinancements.sharepoint.com/teams/DGF-GestionDette/Documents%20partages/Forms/AllItems.aspx?RootFolder=%2Fteams%2FDGF%2DGestionDette%2FDocuments%20partages%2FNos%20Productions%2FFICHE%20DE%20LA%20DETTE&FolderCTID=0x0120008863BC4E711F55409F07EC8D426DDFC1&View=%7B1023A01D%2D9EA9%2D4488%2DAB19%2DD5BE18666728%7D',
   sdmtFolderUrl: 'https://directiongledesfinancements.sharepoint.com/teams/DGF-GestionDette/Documents%20partages/Forms/AllItems.aspx?RootFolder=%2Fteams%2FDGF%2DGestionDette%2FDocuments%20partages%2FNos%20Productions%2FSDMT&FolderCTID=0x0120008863BC4E711F55409F07EC8D426DDFC1&View=%7B1023A01D%2D9EA9%2D4488%2DAB19%2DD5BE18666728%7D',
   avdFolderUrl: 'https://directiongledesfinancements.sharepoint.com/teams/DGF-GestionDette/Documents%20partages/Forms/AllItems.aspx?RootFolder=%2Fteams%2FDGF%2DGestionDette%2FDocuments%20partages%2FNos%20Productions%2FAVD&FolderCTID=0x0120008863BC4E711F55409F07EC8D426DDFC1&View=%7B1023A01D%2D9EA9%2D4488%2DAB19%2DD5BE18666728%7D',
-  notesFolderUrl: 'https://directiongledesfinancements.sharepoint.com/teams/DGF-GestionDette/Documents%20partages/Forms/AllItems.aspx?RootFolder=%2Fteams%2FDGF%2DGestionDette%2FDocuments%20partages%2FNos%20Productions%2FNOTEs&FolderCTID=0x0120008863BC4E711F55409F07EC8D426DDFC1&View=%7B1023A01D%2D9EA9%2D4488%2DAB19%2DD5BE18666728%7D'
+  notesFolderUrl: 'https://directiongledesfinancements.sharepoint.com/teams/DGF-GestionDette/Documents%20partages/Forms/AllItems.aspx?RootFolder=%2Fteams%2FDGF%2DGestionDette%2FDocuments%20partages%2FNos%20Productions%2FNOTEs&FolderCTID=0x0120008863BC4E711F55409F07EC8D426DDFC1&View=%7B1023A01D%2D9EA9%2D4488%2DAB19%2DD5BE18666728%7D',
+  // Dossier "Nos Productions/MADs" — distinct du dossier d'ingestion "MAD Actifs"
+  // (madFolderUrl ci-dessus) : archive mensuelle des fichiers MAD, pas la source
+  // qui alimente le dashboard.
+  madsFolderUrl: 'https://directiongledesfinancements.sharepoint.com/teams/DGF-GestionDette/Documents%20partages/Forms/AllItems.aspx?RootFolder=%2Fteams%2FDGF%2DGestionDette%2FDocuments%20partages%2FNos%20Productions%2FMADs&FolderCTID=0x0120008863BC4E711F55409F07EC8D426DDFC1&View=%7B1023A01D%2D9EA9%2D4488%2DAB19%2DD5BE18666728%7D'
 };
 
 function openSharePointFolder(url) {
@@ -3028,11 +3032,7 @@ const PRODUCTIONS_CATEGORIES = {
   sdmt:        { label: 'SDMT',               folderUrl: SHAREPOINT_MAD_CONFIG.sdmtFolderUrl },
   avd:         { label: 'AVD',                folderUrl: SHAREPOINT_MAD_CONFIG.avdFolderUrl },
   bs:          { label: 'BS',                 folderUrl: SHAREPOINT_MAD_CONFIG.bsFolderUrl },
-  // Pas de folderUrl pour MAD : contrairement aux autres familles, il n'existe
-  // pas encore de dossier SharePoint "Nos Productions/MAD" distinct du dossier
-  // d'ingestion "MAD Actifs" (qui alimente les données du tableau de bord) —
-  // tant que ce dossier dédié n'existe pas, on ne doit surtout pas y renvoyer.
-  mad:         { label: 'MAD',                folderUrl: null },
+  mad:         { label: 'MAD',                folderUrl: SHAREPOINT_MAD_CONFIG.madsFolderUrl },
   nsh:         { label: 'NSH',                folderUrl: SHAREPOINT_MAD_CONFIG.nshFolderUrl },
   esg:         { label: 'ESG',                folderUrl: SHAREPOINT_MAD_CONFIG.esgFolderUrl },
   notes:       { label: 'NOTEs',              folderUrl: SHAREPOINT_MAD_CONFIG.notesFolderUrl }
